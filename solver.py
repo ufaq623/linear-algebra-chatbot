@@ -988,6 +988,9 @@ def _solve_question_inner(question):
             return "", False
         return ask_ollama(question), False
 
+    if is_pure_why and ("inverse" in t or "invertible" in t or "singular" in t or "determinant" in t or "det" in t):
+        return ask_ollama(question), False
+
     if not mats and history_block and not is_pure_why and re.search(
         r"\b(cofactor|minor|adjugate|adjoint|adj|inverse|invert|invertible|singular|non-?singular|transform|map|mapping|image)\b",
         q,
@@ -1058,7 +1061,7 @@ def solve_question(question):
     out, solved = _solve_question_inner(question)
     if out and LAST.get("op") in TAKEAWAYS:
         solved = True
-    if solved and not str(out).lstrip().startswith("###") and LAST.get("op") not in TAKEAWAYS:
+    if solved and not str(out).lstrip().startswith("###"):
         solved = False
     if not solved:
         LAST["op"] = None
