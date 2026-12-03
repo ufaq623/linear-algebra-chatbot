@@ -1,26 +1,16 @@
 """
 Qubix - nicer step-by-step answers for minors, cofactors, adjugate and inverse.
 
-What is new here:
-1. Every minor shows the matrix with the deleted row and column crossed out and greyed.
-2. A sign checkerboard (+ - + / - + - ...) is shown before the cofactors (expandable).
-3. The inverse is verified by showing A * A^-1 = I with the real matrices.
-
 solver.py loads this file with ONE line at its very end:
     from cofactor_steps import op_cofactor
-That line replaces the older op_cofactor. This file does not import solver.py,
-so there is no circular import.
 """
 
 import sympy as sp
 
-GREY = "#b6bccb"   # deleted row / column
-BLUE = "#1b365d"   # entries that are kept
+GREY = "#b6bccb"
+BLUE = "#1b365d"
 
 
-# ---------------------------------------------------------------------------
-# small helpers (same behaviour as the ones in solver.py)
-# ---------------------------------------------------------------------------
 def _hint(example):
     return f"\n\n**Example:** `{example}`"
 
@@ -81,11 +71,7 @@ def _signed_sum_tex(vals):
     return out
 
 
-# ---------------------------------------------------------------------------
-# NEW visual helpers
-# ---------------------------------------------------------------------------
 def _crossed_tex(A, di, dj):
-    """Matrix with row `di` and column `dj` greyed and crossed out; kept entries are bold blue."""
     rows = []
     for i in range(A.rows):
         cells = []
@@ -100,21 +86,10 @@ def _crossed_tex(A, di, dj):
 
 
 def _sign_tex(n):
-    """The checkerboard of signs (-1)^(i+j), + at the top-left."""
     rows = [" & ".join("+" if (i + j) % 2 == 0 else "-" for j in range(n)) for i in range(n)]
     return r"\begin{bmatrix}" + r" \\ ".join(rows) + r"\end{bmatrix}"
 
 
-def _details_block(summary, body):
-    return (
-        f"\n<details>\n<summary><strong>{summary}</strong></summary>\n\n"
-        f"{body.strip()}\n\n</details>\n\n"
-    )
-
-
-# ---------------------------------------------------------------------------
-# main function (replaces solver.op_cofactor)
-# ---------------------------------------------------------------------------
 def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", expand_index=0):
     err = need_2x2_or_3x3(A, "Cofactor and adjugate calculations")
     if err:
@@ -152,44 +127,40 @@ def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", exp
 
     text = f"### Given Matrix\n\n{mx(A, 'A')}\n\n"
 
-    # ---- Step 1: minors, with the deleted row and column crossed out ----------------------
     text += "### Step 1: Minors $M_{ij}$ (delete row $i$ and column $j$, then take determinant)\n\n"
-    minor_lines = [
+    text += (
         f"In each picture below, the **grey crossed-out** numbers are deleted. "
-        f"The **bold blue** numbers are what is left.\n"
-    ]
+        f"The **bold blue** numbers are what is left.\n\n"
+    )
     for i in range(n):
         for j in range(n):
             pic = _crossed_tex(A, i, j)
             if n == 2:
                 rem = sp.simplify(A[1 - i, 1 - j])
-                minor_lines.append(
+                text += (
                     f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} "
-                    f"$\\;{pic}\\;\\implies M_{{{i+1},{j+1}}} = {sp.latex(rem)}$"
+                    f"$\\;{pic}\\;\\implies M_{{{i+1},{j+1}}} = {sp.latex(rem)}$\n"
                 )
             elif n == 3:
                 sub = A.minor_submatrix(i, j)
-                minor_lines.append(
+                text += (
                     f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} "
-                    f"$\\;{pic}\\;\\implies {_det2_tex(sub)}$"
+                    f"$\\;{pic}\\;\\implies {_det2_tex(sub)}$\n"
                 )
             else:
                 sub = A.minor_submatrix(i, j)
-                minor_lines.append(
+                text += (
                     f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} "
-                    f"$\\;{pic}\\;\\implies \\det{sp.latex(sub)} = {sp.latex(minors[i, j])}$"
+                    f"$\\;{pic}\\;\\implies \\det{sp.latex(sub)} = {sp.latex(minors[i, j])}$\n"
                 )
-    text += _details_block("Show crossed-out minor steps", "\n".join(minor_lines))
-    text += f"Minors matrix:\n\n{mx(minors, 'M')}\n"
+    text += f"\nMinors matrix:\n\n{mx(minors, 'M')}\n"
 
-    # ---- Step 2: sign checkerboard (expandable option), then cofactors ----------------
     text += "### Step 2: Cofactors $C_{ij} = (-1)^{i+j} M_{ij}$\n\n"
-    sign_body = (
+    text += (
         "**Sign pattern** $(-1)^{i+j}$: a checkerboard that starts with $+$ in the top-left corner. "
         "Each minor is multiplied by the sign in the same position.\n\n"
-        f"$$\n{_sign_tex(n)}\n$$"
+        f"$$\n{_sign_tex(n)}\n$$\n\n"
     )
-    text += _details_block("Show sign pattern (-1)^(i+j)", sign_body)
     for i in range(n):
         row_bits = []
         for j in range(n):
@@ -199,7 +170,6 @@ def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", exp
         text += f"- **Row {i+1}:** " + ", ".join(row_bits) + "\n"
     text += f"\nCofactor matrix:\n\n{mx(cof, 'C')}\n"
 
-    # ---- Step 3: cofactor expansion ------------------------------------------------------
     term_vals = []
     term_bullets = []
     exp_terms = []
