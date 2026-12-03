@@ -52,6 +52,7 @@ SUPPORTED_REMINDER = (
     "- `plot vectors [1, 2] and [2, -1]`"
 )
 
+
 def _hint(example):
     return f"\n\n**Example:** `{example}`"
 
@@ -92,6 +93,107 @@ EXAMPLES = [
 
 
 # ---------------------------------------------------------------------------
+# Chat context helpers
+# ---------------------------------------------------------------------------
+def _split_follow_up_context(text):
+    """Return (history_block, current_message) when wrapped by build_chat_context()."""
+    raw = text or ""
+    marker = "Current follow-up message: "
+    if "Conversation so far in this chat:" in raw and marker in raw:
+        prefix, current = raw.rsplit(marker, 1)
+        history = prefix.split("Conversation so far in this chat:", 1)[1].strip()
+        return history, current.strip()
+    return "", raw.strip()
+
+
+def _extract_history_inputs(history_block):
+    """Safely pull matrices and vectors from prior turns as fallback for follow-ups."""
+    if not history_block:
+        return [], []
+    normalized = normalize_input(history_block)
+    mats = []
+    for raw_mat in MATRIX_RE.findall(normalized):
+        try:
+            mats.append(parse_matrix(raw_mat))
+        except Exception:
+            continue
+    rest = MATRIX_RE.sub(" M ", normalized)
+    vecs = []
+    for v in VECTOR_RE.findall(rest):
+        if not SAFE_RE.match(v):
+            continue
+        try:
+            items = [to_number(x) for x in v[1:-1].split(",") if x.strip()]
+            if items:
+                vecs.append(sp.Matrix(items))
+        except Exception:
+            continue
+    return mats, vecs
+
+
+def _detect_history_topic(history_block):
+    """Identify the most recent supported topic mentioned in prior chat turns."""
+    hl = (history_block or "").lower()
+    if not hl:
+        return None
+    for topic, pat in reversed(_TOPIC_PATTERNS):
+        if re.search(pat, hl):
+            return topic
+    if "vector" in hl:
+        return "vector"
+    return None
+
+
+def _fallback_follow_up_explanation(history_block, current_q):
+    """Deterministic explanation when Ollama is unavailable during a follow-up."""
+    topic = _detect_history_topic(history_block)
+    hist_mats, _ = _extract_history_inputs(history_block)
+    mat_note = ""
+    if hist_mats:
+        A = hist_mats[-1]
+        mat_note = f" For your {A.rows}×{A.cols} matrix `{A.tolist()}`,"
+
+    if topic in ("inverse", "adjugate"):
+        return (
+            f"**Simple recap (no local AI needed):**{mat_note} first check $\\det(A) \\neq 0$ "
+            "(if $\\det(A) = 0$, the matrix is singular and has no inverse). "
+            "Build cofactors $C_{ij} = (-1)^{i+j}M_{ij}$, transpose to get $\\operatorname{adj}(A) = C^T$, "
+            "and divide by $\\det(A)$: $A^{-1} = \\frac{1}{\\det(A)}\\operatorname{adj}(A)$.\n\n"
+            "**Common mistake:** forgetting to transpose $C$ when forming $\\operatorname{adj}(A)$."
+        )
+    if topic in ("cofactor", "minor", "expansion"):
+        return (
+            f"**Simple recap (no local AI needed):**{mat_note} to find minor $M_{ij}$, delete row $i$ and "
+            "column $j$ and take the determinant of what remains. Multiply by the checkerboard sign "
+            "$(-1)^{i+j}$ (`+`, `-`, `...`) to get cofactor $C_{ij}$, then expand along a row or column.\n\n"
+            "**Common mistake:** mixing up row/column indices or dropping a negative sign in $(-1)^{i+j}$."
+        )
+    if topic == "transform":
+        return (
+            f"**Simple recap (no local AI needed):**{mat_note} a linear transformation "
+            "$T(\\mathbf{x}) = A\\mathbf{x}$ takes the dot product of each row of $A$ with vector "
+            "$\\mathbf{x}$ (or combines the columns of $A$ weighted by the entries of $\\mathbf{x}$).\n\n"
+            "**Common mistake:** multiplying when the column count of $A$ does not match the length of $\\mathbf{x}$."
+        )
+    return (
+        f"AI explanations are unavailable right now (Ollama is not running or not installed for `{current_q}`), "
+        "but exact symbolic calculations still work.\n\n" + SUPPORTED_REMINDER
+    )
+
+
+def _format_ollama_user_prompt(question, history_block=""):
+    q = (question or "").strip()
+    if not history_block:
+        return q
+    return (
+        f"Previous turn in chat:\n{history_block[-1400:]}\n\n"
+        f"User follow-up: {q}\n"
+        "Give a brief 3-bullet plain-English explanation using only the verified "
+        "numbers above. Do not re-derive all steps."
+    )
+
+
+# ---------------------------------------------------------------------------
 # AI helpers (Ollama)
 # ---------------------------------------------------------------------------
 TUTOR_SYSTEM = (
@@ -99,21 +201,30 @@ TUTOR_SYSTEM = (
     "questions about: (1) minors, cofactors, and cofactor expansion, "
     "(2) inverse existence (det(A) != 0, invertible / non-singular) and the "
     "adjugate formula A^(-1) = adj(A) / det(A), and (3) matrix/vector "
-    "transformations T(x) = Ax. Structure: one-sentence definition, then a line "
-    "starting with 'Example:' that uses a small concrete 2x2 matrix with correct "
-    "arithmetic. Keep it under 120 words, never write matplotlib or plotting code. "
-    "Write every formula inside $...$ and keep each $...$ complete."
+    "transformations T(x) = Ax. When the user asks to explain a previous step "
+    "more simply, DO NOT recalculate or repeat all steps—explain the idea in "
+    "3 short plain-English bullet points using the exact numbers already shown "
+    "in the previous answer. Keep responses under 110 words, never write code, "
+    "close every $...$ pair on the same line, and never use \\begin{matrix}, "
+    "\\left[, \\right], \\textcolor, or \\cancel."
 )
 EXPLAIN_SYSTEM = (
-    "You are a linear algebra tutor. In at most 60 words, explain the IDEA of the "
-    "method in simple words and give one tip to avoid a common mistake. Do NOT "
-    "recalculate or change any numbers. Write math in LaTeX: $...$ inline."
+    "You are a linear algebra tutor. In at most 55 words, explain the IDEA of the "
+    "method in plain words and give one tip to avoid a common mistake. Do NOT "
+    "recalculate or change any numbers. Write inline vectors/scalars simply "
+    "(like `[-2, 1]`, `A`, `T(x) = Ax`) and keep any `$...$` expression short, "
+    "closed on the same line, with NO \\begin{matrix}, \\left[, or \\right]."
 )
 
 _THEORY_KEYWORDS = (
     "minor", "cofactor", "adjugate", "adjoint", "inverse", "invertible",
     "singular", "non-singular", "nonsingular", "transform", "transformation",
     "mapping", "image", "vector",
+)
+
+_FOLLOW_UP_EXPLAIN_RE = re.compile(
+    r"\b(explain|simpler|simply|clarify|break\s+it\s+down|why|how|that\s+step|previous\s+step|last\s+step)\b",
+    re.I,
 )
 
 _ENVS = r"(?:[pbBvV]?matrix|array|cases|aligned)"
@@ -164,6 +275,25 @@ def fix_math_stream(text):
     return fix_math(t)
 
 
+def _yield_sanitized_stream(raw_chunks):
+    """Yield incremental deltas so incomplete trailing LaTeX never stays unclosed."""
+    accumulated = ""
+    emitted = ""
+    for piece in raw_chunks:
+        if not piece:
+            continue
+        accumulated += piece
+        safe = fix_math_stream(accumulated)
+        if safe.startswith(emitted):
+            delta = safe[len(emitted):]
+            if delta:
+                emitted = safe
+                yield delta
+        else:
+            emitted = safe
+            yield safe
+
+
 def _options(temperature, max_tokens):
     return {"temperature": temperature, "num_predict": max_tokens, "num_ctx": NUM_CTX}
 
@@ -199,7 +329,9 @@ def _stream(system, user, temperature=0.2, max_tokens=200):
             yield piece
 
 
-def _ai_error(exc=None):
+def _ai_error(exc=None, history_block="", current_q=""):
+    if history_block and _FOLLOW_UP_EXPLAIN_RE.search((current_q or "").lower()):
+        return _fallback_follow_up_explanation(history_block, current_q)
     msg = str(exc).lower() if exc else ""
     if ollama is None:
         why = "The `ollama` Python package is not installed. Run: `pip install ollama`"
@@ -213,7 +345,7 @@ def _ai_error(exc=None):
 def _explain_prompt(question, solved_text):
     i = solved_text.find("### Final answer")
     short = solved_text[i:] if i >= 0 else solved_text
-    return f"Question: {question[:300]}\n\nSolver output:\n{short[:500]}"
+    return f"Question: {question[:600]}\n\nSolver output:\n{short[:500]}"
 
 
 def warm_up():
@@ -225,60 +357,83 @@ def warm_up():
         pass
 
 
-def is_supported_theory_question(question):
+def is_supported_theory_question(question, history_block=""):
     ql = (question or "").lower()
     if any(k in ql for k in _THEORY_KEYWORDS):
         return True
     if "exist" in ql and ("inverse" in ql or "det" in ql):
         return True
+    if history_block and _FOLLOW_UP_EXPLAIN_RE.search(ql):
+        if any(k in history_block.lower() for k in _THEORY_KEYWORDS):
+            return True
     return False
 
 
 def ask_ollama(question):
     """Answer theory questions on supported topics; gently remind for anything else."""
-    card = theory_card(question)
+    history_block, current_q = _split_follow_up_context(question)
+    card = None if history_block else theory_card(current_q)
     if card:
         LAST["defer_q"] = None
-        LAST["card"] = {"expansion": "cofactor", "minor": "cofactor"}.get(_card_topic(question), _card_topic(question))
+        LAST["card"] = {"expansion": "cofactor", "minor": "cofactor"}.get(_card_topic(current_q), _card_topic(current_q))
         return card
-    if not is_supported_theory_question(question):
+    if not is_supported_theory_question(current_q, history_block):
         LAST["defer_q"] = None
         return SUPPORTED_REMINDER
     if DEFER_AI:
         LAST["defer_q"] = question
         return ""
+    if ollama is None and history_block and _FOLLOW_UP_EXPLAIN_RE.search(current_q.lower()):
+        return _fallback_follow_up_explanation(history_block, current_q)
+    max_toks = 450 if history_block else 350
     try:
-        return _chat(TUTOR_SYSTEM, question, max_tokens=260)
+        return _chat(TUTOR_SYSTEM, _format_ollama_user_prompt(current_q, history_block), max_tokens=max_toks)
     except Exception as exc:
-        return _ai_error(exc)
+        return _ai_error(exc, history_block=history_block, current_q=current_q)
 
 
 def stream_tutor(question):
-    card = theory_card(question)
+    history_block, current_q = _split_follow_up_context(question)
+    card = None if history_block else theory_card(current_q)
     if card:
-        LAST["card"] = {"expansion": "cofactor", "minor": "cofactor"}.get(_card_topic(question), _card_topic(question))
+        LAST["card"] = {"expansion": "cofactor", "minor": "cofactor"}.get(_card_topic(current_q), _card_topic(current_q))
         yield card
         return
-    if not is_supported_theory_question(question):
+    if not is_supported_theory_question(current_q, history_block):
         yield SUPPORTED_REMINDER
         return
+    if ollama is None and history_block and _FOLLOW_UP_EXPLAIN_RE.search(current_q.lower()):
+        yield _fallback_follow_up_explanation(history_block, current_q)
+        return
+    max_toks = 450 if history_block else 350
     try:
-        for chunk in _stream(TUTOR_SYSTEM, question, max_tokens=260):
-            yield chunk
+        yield from _yield_sanitized_stream(
+            _stream(TUTOR_SYSTEM, _format_ollama_user_prompt(current_q, history_block), max_tokens=max_toks)
+        )
     except Exception as exc:
-        yield _ai_error(exc)
+        yield _ai_error(exc, history_block=history_block, current_q=current_q)
 
 
 def explain_with_ai(question, solved_text):
+    if ollama is None:
+        return None
+    history_block, current_q = _split_follow_up_context(question)
+    prompt_q = _format_ollama_user_prompt(current_q, history_block)
     try:
-        return _chat(EXPLAIN_SYSTEM, _explain_prompt(question, solved_text), max_tokens=110)
+        return _chat(EXPLAIN_SYSTEM, _explain_prompt(prompt_q, solved_text), max_tokens=110)
     except Exception:
         return None
 
 
 def stream_explain(question, solved_text):
+    if ollama is None:
+        return
+    history_block, current_q = _split_follow_up_context(question)
+    prompt_q = _format_ollama_user_prompt(current_q, history_block)
     try:
-        yield from _stream(EXPLAIN_SYSTEM, _explain_prompt(question, solved_text), max_tokens=110)
+        yield from _yield_sanitized_stream(
+            _stream(EXPLAIN_SYSTEM, _explain_prompt(prompt_q, solved_text), max_tokens=110)
+        )
     except Exception:
         return
 
@@ -303,7 +458,6 @@ def parse_matrix(text):
     return sp.Matrix(data)
 
 
-
 # ---------------------------------------------------------------------------
 # Flexible matrix / vector typing:  [1 2; 3 4]   1 2 / 3 4   1 2 . 3 4   (new lines too)
 # Everything is turned into the standard [[1, 2], [3, 4]] form first.
@@ -326,9 +480,11 @@ def normalize_input(question):
     q = question or ""
     q = _BRACKET_MAT.sub(lambda m: _rows_to_text(m.group(1)), q)   # [1 2; 3 4]
     q = _LOOSE_MAT.sub(lambda m: _rows_to_text(m.group(0)), q)     # 1 2 / 3 4
+
     def vec(m):
         parts = re.split(r"\s+and\s+", m.group(2), flags=re.I)
         return m.group(1) + " and ".join("[" + ", ".join(re.findall(_NUM, p)) + "]" for p in parts)
+
     return _VEC_WORD.sub(vec, q)                                   # vector 1 2 3
 
 
@@ -584,7 +740,6 @@ GREETING_TEXT = (
 )
 
 
-
 # ---------------------------------------------------------------------------
 # Fixed "what is ...?" answers: definition + a worked example (numbers from sympy)
 # ---------------------------------------------------------------------------
@@ -724,11 +879,11 @@ def _single_card(topic):
 
 def _solve_question_inner(question):
     """Returns (markdown_answer, solved_by_calculator: bool)."""
-    q = (question or "").strip()
     LAST["op"] = None
     LAST["defer_q"] = None
     LAST["card"] = None
 
+    history_block, q = _split_follow_up_context(question)
     if not q:
         return SUPPORTED_REMINDER, False
     if GREETING_RE.match(q):
@@ -746,6 +901,17 @@ def _solve_question_inner(question):
         return ("I could not read the numbers in your matrix. Use only numbers (or letters like a, b), "
                 "commas, and square brackets, one bracket per row."
                 + _hint("inverse [[1, 2], [3, 4]]")), False
+
+    if not mats and history_block and re.search(
+        r"\b(cofactor|minor|adjugate|adjoint|adj|inverse|invert|invertible|singular|non-?singular|transform|map|mapping|image)\b",
+        q,
+        re.I,
+    ):
+        hist_mats, hist_vecs = _extract_history_inputs(history_block)
+        if hist_mats:
+            mats = [hist_mats[-1]]
+        if not vecs and hist_vecs:
+            vecs = [hist_vecs[-1]]
 
     t = rest.lower()
 
@@ -767,7 +933,7 @@ def _solve_question_inner(question):
             ex = {"transform": "transform [[0, -1], [1, 0]] on vector [1, 2]"}.get(word, f"{word} [[1, 2], [3, 4]]")
             return (f"You wrote **{word}** but gave no matrix. Put the matrix after the word, row by row inside brackets."
                     + _hint(ex)), False
-        return ask_ollama(q), False
+        return ask_ollama(question), False
 
     A = mats[0]
 
