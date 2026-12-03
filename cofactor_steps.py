@@ -86,9 +86,18 @@ def _crossed_tex(A, di, dj):
 
 
 def _sign_tex(n):
-    rows = [" & ".join("+" if (i + j) % 2 == 0 else "-" for j in range(n)) for i in range(n)]
-    return r"\begin{bmatrix}" + r" \\ ".join(rows) + r"\end{bmatrix}"
-
+    """Render the (-1)^(i+j) sign checkerboard as a clean Markdown table."""
+    header = "| i \\ j | " + " | ".join(f"col {j + 1}" for j in range(n)) + " |"
+    sep = "|---" * (n + 1) + "|"
+    rows = []
+    for i in range(n):
+        cells = []
+        for j in range(n):
+            sgn = (-1) ** (i + j)
+            label = "**+**" if sgn > 0 else "**−**"
+            cells.append(f"{label} `(-1)^{i+1+{j+1}}`")
+        rows.append(f"| **row {i + 1}** | " + " | ".join(cells) + " |")
+    return "\n".join([header, sep] + rows)
 
 def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", expand_index=0):
     err = need_2x2_or_3x3(A, "Cofactor and adjugate calculations")
