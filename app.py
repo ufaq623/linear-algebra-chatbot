@@ -1101,7 +1101,7 @@ def page_chat():
             result = run_solver(prompt, defer_ai=True, context_question=context_prompt)
             if result["stream_q"]:
                 text = stream_text(_call_with_context(solver.stream_tutor, result["stream_q"]), box)
-                result["answer"] = text or "I couldn't get an answer from the AI model. Is Ollama running?"
+                result["answer"] = text or solver.SUPPORTED_REMINDER
             else:
                 box.markdown(result["answer"])
                 if result["takeaway"]:
