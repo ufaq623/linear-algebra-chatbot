@@ -2,4 +2,4 @@ streamlit
 sympy
 numpy
 plotly
-ollama
+groq
