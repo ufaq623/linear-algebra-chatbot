@@ -224,12 +224,13 @@ TUTOR_SYSTEM = (
     "(2) inverse existence (det(A) != 0, invertible / non-singular) and the "
     "adjugate formula A^(-1) = adj(A) / det(A), and (3) matrix/vector "
     "transformations T(x) = Ax. If asked anything outside these topics, "
-    "politely decline and redirect to those topics. When the user asks to explain "
-    "a previous step more simply, DO NOT recalculate or repeat all steps—explain "
-    "the idea in 3 short plain-English bullet points using the exact numbers "
-    "already shown in the previous answer. Keep responses under 120 words, never "
-    "write code, close every $...$ pair on the same line, and never use "
-    "\\begin{matrix}, \\left[, \\right], \\textcolor, or \\cancel."
+    "politely decline and redirect to those topics. When the user says they "
+    "don't understand or asks to explain a previous step more simply, DO NOT "
+    "recalculate or repeat all steps—explain the idea in 3 short plain-English "
+    "bullet points using the exact numbers already shown in the previous answer. "
+    "Keep responses under 130 words, never write code, close every $...$ pair "
+    "on the same line, and never use \\begin{matrix}, \\left[, \\right], "
+    "\\textcolor, or \\cancel."
 )
 EXPLAIN_SYSTEM = (
     "You are a linear algebra tutor. In at most 55 words, explain the IDEA of the "
@@ -246,7 +247,11 @@ _THEORY_KEYWORDS = (
 )
 
 _FOLLOW_UP_EXPLAIN_RE = re.compile(
-    r"\b(explain|simpler|simply|clarify|break\s+it\s+down|why|how|that\s+step|previous\s+step|last\s+step)\b",
+    r"\b(explain|simpler|simply|clarify|break\s+it\s+down|why|how|"
+    r"that\s+step|previous\s+step|last\s+step|steps?|"
+    r"don'?t\s+get|dont\s+get|didn'?t\s+get|didnt\s+get|"
+    r"don'?t\s+understand|dont\s+understand|confused|confusing|"
+    r"elaborate|walk\s+me\s+through|what\s+happened|meaning)\b",
     re.I,
 )
 
@@ -557,14 +562,46 @@ def need_2x2_or_3x3(A, what):
 # Focused Operations: Minors/Cofactors, Cofactor Expansion, Adjugate/Inverse,
 # Matrix Transformations, and 1-2 Vectors
 # ---------------------------------------------------------------------------
-def _det2_tex(sub):
-    a, b = sp.simplify(sub[0, 0]), sp.simplify(sub[0, 1])
-    c, d = sp.simplify(sub[1, 0]), sp.simplify(sub[1, 1])
-    val = sp.simplify(a * d - b * c)
+def _crossed_out_matrix_tex(A, del_r, del_c):
+    """Render matrix A with row del_r and col del_c crossed out and remaining bold."""
+    rows_tex = []
+    for r in range(A.rows):
+        cells = []
+        for c in range(A.cols):
+            val = sp.latex(sp.simplify(A[r, c]))
+            if r == del_r or c == del_c:
+                cells.append(r"{\color{#94A3B8}\cancel{" + val + r"}}")
+            else:
+                cells.append(r"{\mathbf{" + val + r"}}")
+        rows_tex.append(" & ".join(cells))
+    return r"\begin{bmatrix}" + r" \\ ".join(rows_tex) + r"\end{bmatrix}"
+
+
+def _minor_step_line(A, i, j):
+    """Build bullet line showing crossed-out matrix + submatrix determinant for minor M_{i,j}."""
+    sub = A.minor_submatrix(i, j)
+    crossed = _crossed_out_matrix_tex(A, i, j)
+    if A.rows == 2:
+        val = sp.simplify(sub[0, 0])
+        return (
+            f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} "
+            f"$\\displaystyle {crossed} \\implies M_{{{i+1},{j+1}}} = {sp.latex(val)}$"
+        )
+    if A.rows == 3:
+        a, b = sp.simplify(sub[0, 0]), sp.simplify(sub[0, 1])
+        c, d = sp.simplify(sub[1, 0]), sp.simplify(sub[1, 1])
+        val = sp.simplify(a * d - b * c)
+        return (
+            f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} "
+            f"$\\displaystyle {crossed} \\implies "
+            f"\\det\\begin{{bmatrix}}{sp.latex(a)} & {sp.latex(b)} \\\\ "
+            f"{sp.latex(c)} & {sp.latex(d)}\\end{{bmatrix}} "
+            f"= ({sp.latex(a)})({sp.latex(d)}) - ({sp.latex(b)})({sp.latex(c)}) = {sp.latex(val)}$"
+        )
+    val = sp.simplify(A.minor(i, j))
     return (
-        f"\\det\\begin{{bmatrix}}{sp.latex(a)} & {sp.latex(b)} \\\\ "
-        f"{sp.latex(c)} & {sp.latex(d)}\\end{{bmatrix}} "
-        f"= ({sp.latex(a)})({sp.latex(d)}) - ({sp.latex(b)})({sp.latex(c)}) = {sp.latex(val)}"
+        f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} "
+        f"$\\displaystyle {crossed} \\implies \\det{sp.latex(sub)} = {sp.latex(val)}$"
     )
 
 
@@ -618,22 +655,10 @@ def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", exp
     text = f"### Given Matrix\n\n{mx(A, 'A')}\n\n"
 
     text += "### Step 1: Minors $M_{ij}$ (delete row $i$ and column $j$, then take determinant)\n\n"
-    if n == 2:
-        for i in range(2):
-            for j in range(2):
-                rem = A[1 - i, 1 - j]
-                text += f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} $\\implies M_{{{i+1},{j+1}}} = {sp.latex(rem)}$\n"
-    elif n == 3:
-        for i in range(3):
-            for j in range(3):
-                sub = A.minor_submatrix(i, j)
-                det_tex = _det2_tex(sub)
-                text += f"- $M_{{{i+1},{j+1}}}$: ${det_tex}$\n"
-    else:
-        for i in range(n):
-            for j in range(n):
-                sub = A.minor_submatrix(i, j)
-                text += (f"- $M_{{{i+1},{j+1}}}$: $\\det{sp.latex(sub)} = {sp.latex(minors[i, j])}$\n")
+    text += "In each matrix below, the **crossed-out** entries are deleted and the **bold** entries remain.\n\n"
+    for i in range(n):
+        for j in range(n):
+            text += _minor_step_line(A, i, j) + "\n"
     text += f"\nMinors matrix:\n\n{mx(minors, 'M')}\n"
 
     text += "### Step 2: Cofactors $C_{ij} = (-1)^{i+j} M_{ij}$\n\n"
