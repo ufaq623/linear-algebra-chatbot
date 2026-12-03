@@ -1016,3 +1016,5 @@ def solve_question(question):
     if not solved:
         LAST["op"] = None
     return out, solved
+
+from cofactor_steps import op_cofactor
