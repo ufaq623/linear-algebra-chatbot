@@ -808,6 +808,8 @@ _PURE_WHY_RE = re.compile(
 
 def _maybe_definition_first(question, text_lower):
     """Return a theory card if the prompt is a definition question and does not ask to compute."""
+    if MATRIX_RE.search(question or "") or MATRIX_RE.search(normalize_input(question or "")):
+        return None
     first_line = (question or "").strip().splitlines()[0] if (question or "").strip() else ""
     if _LEADING_DEF_RE.match(first_line) and not _CALC_VERB_RE.search(text_lower):
         card = theory_card(first_line) or theory_card(question)
@@ -850,8 +852,9 @@ def _card_topic(q):
 
 def theory_card(question):
     q = (question or "").strip()
+    norm_q = normalize_input(q)
     topics = _card_topics(q)
-    if not topics or MATRIX_RE.search(q):
+    if not topics or MATRIX_RE.search(q) or MATRIX_RE.search(norm_q):
         return None
     if re.match(r"\s*(why|how|when|can|could|does|do|did|should)\b", q, re.I):
         return None  # reasoning questions -> AI tutor
@@ -1022,7 +1025,7 @@ def _solve_question_inner(question):
 
     A = mats[0]
 
-    if re.search(r"\b(transform|map|mapping|image)\b", t):
+    if re.search(r"\b(transform(?:ation|ations)?|map(?:ping)?|image|apply|visualize|plot|graph)\b", t):
         if vecs:
             LAST["op"] = "transform"
             return op_transform(A, vecs[0]), True
@@ -1037,7 +1040,7 @@ def _solve_question_inner(question):
         LAST["op"] = "adjugate"
         return op_cofactor(A, adjugate=True, include_inverse=False), True
 
-    if re.search(r"\b(cofactor|minor)\b", t):
+    if re.search(r"\b(cofactors?|minors?)\b", t):
         LAST["op"] = "cofactor"
         col_m = re.search(r"\b(?:col|column)\s*([1-6])\b", t)
         row_m = re.search(r"\brow\s*([1-6])\b", t)
@@ -1051,9 +1054,11 @@ def _solve_question_inner(question):
 
 
 def solve_question(question):
-    """Same as before, but failed answers carry no takeaway / 3D button."""
+    """Ensure valid calculator outputs with an active op stay marked solved=True."""
     out, solved = _solve_question_inner(question)
-    if solved and not str(out).lstrip().startswith("###"):
+    if out and LAST.get("op") in TAKEAWAYS:
+        solved = True
+    if solved and not str(out).lstrip().startswith("###") and LAST.get("op") not in TAKEAWAYS:
         solved = False
     if not solved:
         LAST["op"] = None
