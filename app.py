@@ -88,13 +88,6 @@ TOOLS = {
 # ---------------------------------------------------------------------------
 # Logo and mascot (inline SVG)
 # ---------------------------------------------------------------------------
-LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs>
-<path d="M32 3 57 17.5v29L32 61 7 46.5v-29z" fill="url(#g)"/>
-<path d="M32 18 46 26v16L32 50 18 42V26z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
-<path d="M18 26 32 34 46 26M32 34v16" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
-<circle cx="47" cy="47" r="6" fill="#ff7ab6" stroke="#fff" stroke-width="2.5"/></svg>"""
-
 MASCOT_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 <defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#5b3df5"/></linearGradient></defs>
 <line x1="50" y1="9" x2="50" y2="22" stroke="#5b3df5" stroke-width="3"/><circle cx="50" cy="8" r="5" fill="#ff7ab6"/>
@@ -127,7 +120,7 @@ CSS = """
 .stApp{background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;}
 header[data-testid="stHeader"]{background:transparent;}
 #MainMenu,footer{visibility:hidden;}
-.block-container{padding-top:1.6rem;max-width:880px;}
+.block-container{padding-top:1.4rem;max-width:880px;}
 [data-testid="stSidebar"]{background:var(--side);border-right:1px solid var(--border);}
 [data-testid="stSidebar"] .block-container,[data-testid="stSidebarUserContent"]{padding-top:1rem;}
 .stMarkdown,.stMarkdown p,.stMarkdown li,.stMarkdown h1,.stMarkdown h2,.stMarkdown h3,.stMarkdown h4,
@@ -152,7 +145,7 @@ pre{border:1px solid var(--border);}
 .note{color:var(--muted);font-size:.75rem;text-align:center;margin-top:.6rem;}
 
 /* empty chat */
-.welcome{text-align:center;margin:18vh 0 1rem;}
+.welcome{text-align:center;margin:16vh 0 1rem;}
 .welcome-title{font-size:1.6rem;font-weight:600;color:var(--ink);margin-top:.8rem;}
 
 /* cards (tool pages only) */
@@ -191,10 +184,10 @@ pre{border:1px solid var(--border);}
 [data-testid="stChatInput"] button{background:var(--primary)!important;border-radius:8px;}
 
 /* chat messages: assistant is plain text, user is a tinted bubble on the right */
-[data-testid="stChatMessage"]{background:transparent;border:none;padding:.6rem 0;margin-bottom:.4rem;}
+[data-testid="stChatMessage"]{background:transparent;border:none;padding:.5rem 0;margin-bottom:.3rem;}
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]),
 [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]){flex-direction:row-reverse;margin-left:20%;
- background:var(--soft);border-radius:14px;padding:.7rem 1rem;}
+ background:var(--soft);border-radius:14px;padding:.65rem .95rem;}
 </style>
 """
 
@@ -260,7 +253,7 @@ LINES = "background-image:linear-gradient(#dfe6f3 1px,transparent 1px);backgroun
 NOTEBOOK_CSS = """
 <style>
 .stApp{__LINES__font-size:15px;}
-.block-container{padding-top:1.6rem;padding-bottom:7rem;max-width:860px;animation:pagein .45s ease both;}
+.block-container{padding-top:1.4rem;padding-bottom:6.5rem;max-width:860px;animation:pagein .45s ease both;}
 @keyframes pagein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 [data-testid="stBottom"]>div,[data-testid="stBottomBlockContainer"]{background:transparent!important;}
 [data-testid="stSidebar"]{background:var(--side);border-right:1px solid var(--border);}
@@ -297,7 +290,7 @@ NOTEBOOK_CSS = """
 
 POLISH_CSS = """
 <style>
-.block-container{padding-top:1rem;padding-bottom:8rem;max-width:820px;}
+.block-container{padding-top:1rem;padding-bottom:6.5rem;max-width:820px;}
 .stMarkdown p,.stMarkdown li{font-size:.88rem;line-height:1.5;}
 .stMarkdown h1{font-size:1.2rem;}.stMarkdown h2{font-size:1.05rem;}
 .stMarkdown h3{font-size:.96rem;margin:.6rem 0 .25rem;}.stMarkdown h4{font-size:.9rem;}
@@ -341,7 +334,7 @@ pre,code{font-size:.78rem!important;}
 
 /* the bottom bar is solid, so text never shows through behind the input */
 [data-testid="stBottom"],[data-testid="stBottom"]>div,[data-testid="stBottomBlockContainer"]{background:#fff!important;}
-[data-testid="stBottomBlockContainer"]{padding-top:.6rem;padding-bottom:1rem;max-width:820px;}
+[data-testid="stBottomBlockContainer"]{padding-top:.55rem;padding-bottom:.85rem;max-width:820px;}
 
 /* chat input: blue accent only */
 [data-testid="stChatInput"]{border-radius:16px;min-height:2.9rem;background:#f1f2f6!important;}
@@ -353,9 +346,9 @@ pre,code{font-size:.78rem!important;}
 [data-testid="stChatInput"]:focus-within{box-shadow:0 0 0 3px #27408b1f!important;}
 
 /* smaller chat rows and avatars */
-[data-testid="stChatMessage"]{padding:.45rem .2rem;margin-bottom:.2rem;gap:.6rem;}
+[data-testid="stChatMessage"]{padding:.4rem .2rem;margin-bottom:.15rem;gap:.6rem;}
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]),
-[data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]){padding:.5rem .8rem;}
+[data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]){padding:.45rem .75rem;}
 [data-testid^="stChatMessageAvatar"],[data-testid^="chatAvatarIcon"]{width:1.6rem!important;height:1.6rem!important;min-width:1.6rem!important;}
 [data-testid^="stChatMessageAvatar"] img{width:1.6rem;height:1.6rem;}
 [data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]{background:var(--primary)!important;color:#fff!important;}
@@ -374,6 +367,13 @@ BUBBLE_CSS = """
  [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]):not(:has(textarea)),
  [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]):not(:has(textarea)){max-width:92%!important;}
 }
+/* user avatar: plain person silhouette instead of the smiley face */
+[data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]{display:flex!important;align-items:center;justify-content:center;}
+[data-testid="stChatMessageAvatarUser"] > *,[data-testid="chatAvatarIcon-user"] > *{display:none!important;}
+[data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]{font-size:0!important;color:transparent!important;}
+[data-testid="stChatMessageAvatarUser"]::after,[data-testid="chatAvatarIcon-user"]::after{content:"";width:1.05rem;height:1.05rem;background:#fff;
+ -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>") center/contain no-repeat;
+ mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>") center/contain no-repeat;}
 </style>
 """
 
@@ -432,14 +432,14 @@ FIX_CSS = """
 .empty-chats{text-align:center;color:var(--muted);font-size:.8rem;line-height:1.6;padding:1.2rem 0;}
 .welcome-bot{animation:botfloat 3.6s ease-in-out infinite;}
 @keyframes botfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-/* ---- edit message: small circle beside the bubble, no extra height ---- */
+/* ---- edit message: small circle centered vertically on the left outside the bubble ---- */
 [data-testid="stChatMessage"]{position:relative;overflow:visible!important;}
-[class*="st-key-ebtn_"]{position:absolute!important;left:-2.5rem;top:50%;transform:translateY(-50%);width:auto!important;z-index:5;}
+[class*="st-key-ebtn_"]{position:absolute!important;left:-2.6rem;top:50%!important;transform:translateY(-50%)!important;width:auto!important;z-index:5;}
 [class*="st-key-ebtn_"] button{
- width:1.9rem!important;height:1.9rem!important;min-height:1.9rem!important;padding:0!important;border-radius:50%!important;
+ width:2rem!important;height:2rem!important;min-height:2rem!important;padding:0!important;border-radius:50%!important;
  display:flex;align-items:center;justify-content:center;}
 [class*="st-key-ebtn_"] button{background:#fff!important;border:1px solid #cfd5e3!important;box-shadow:0 1px 2px rgba(31,42,68,.08)!important;
- opacity:.55;transition:opacity .15s,border-color .15s;}
+ opacity:.75;transition:opacity .15s,border-color .15s;}
 [class*="st-key-ebtn_"] button *{color:var(--muted)!important;font-size:1rem!important;margin:0!important;}
 [class*="st-key-ebtn_"] button p{display:none;}
 [data-testid="stChatMessage"]:hover [class*="st-key-ebtn_"] button,[class*="st-key-ebtn_"] button:hover{opacity:1;border-color:var(--primary)!important;}
@@ -488,14 +488,14 @@ FIX_CSS = """
  .stApp{font-size:.9rem!important;}
  .block-container{max-width:960px!important;}
  [data-testid="stBottomBlockContainer"]{max-width:960px!important;padding-left:5rem!important;}
- [data-testid="stChatInput"]{min-height:3.5rem;display:flex;align-items:center;}
+ [data-testid="stChatInput"]{min-height:3.4rem;display:flex;align-items:center;}
  [data-testid="stChatInput"] > div{width:100%;}
- .st-key-ai_star button{width:3.5rem!important;height:3.5rem!important;min-height:3.5rem!important;}
+ .st-key-ai_star button{width:3.4rem!important;height:3.4rem!important;min-height:3.4rem!important;}
 }
 
 /* =====================  PHONES / SMALL SCREENS  (max-width 640px)  ===================== */
 @media (max-width:640px){
- .block-container{padding:3.2rem .8rem 8rem!important;}
+ .block-container{padding:3.2rem .8rem 6.5rem!important;}
  .welcome{margin:3vh 0 1rem;}
  .welcome-title{font-size:1.35rem;}
  .examples{max-width:100%;font-size:.82rem;}
@@ -596,14 +596,49 @@ def chat_to_markdown(chat):
     return "\n".join(lines)
 
 
+def build_chat_context(chat, current_prompt, limit=6):
+    """Build recent conversation context so follow-up questions remember earlier messages in the same chat."""
+    if not chat or not chat.get("messages"):
+        return current_prompt
+    recent = chat["messages"][-limit:]
+    parts = []
+    for m in recent:
+        who = "User" if m["role"] == "user" else "Assistant"
+        content = (m.get("content") or "").strip()
+        if len(content) > 600:
+            content = content[:600] + "…"
+        if content:
+            parts.append(f"{who}: {content}")
+    if not parts:
+        return current_prompt
+    history_block = "\n".join(parts)
+    return (
+        f"Conversation so far in this chat:\n{history_block}\n\n"
+        f"Current follow-up message: {current_prompt}"
+    )
+
+
+def _call_with_context(fn, prompt, *extra_args):
+    """Call a solver streaming/helper function passing chat context if supported."""
+    try:
+        return fn(prompt, *extra_args)
+    except TypeError:
+        return fn(prompt.split("Current follow-up message: ", 1)[-1], *extra_args)
+
+
 # ---------------------------------------------------------------------------
 # Solving
 # ---------------------------------------------------------------------------
-def run_solver(question, defer_ai=False):
+def run_solver(question, defer_ai=False, context_question=None):
     """defer_ai=True (chat page): the AI parts are NOT run here, they are streamed live by the caller."""
     solver.DEFER_AI = defer_ai
+    ai_q = context_question or question
     try:
         answer, solved = solver.solve_question(question)
+        if not solved and context_question and context_question != question:
+            answer_ctx, solved_ctx = solver.solve_question(context_question)
+            if solved_ctx:
+                answer, solved = answer_ctx, solved_ctx
         op = solver.LAST.get("op")
     except ValueError as err:
         answer, solved, op = f"**Note:** {err}", False, None
@@ -614,7 +649,9 @@ def run_solver(question, defer_ai=False):
         solver.DEFER_AI = False
     takeaway = solver.TAKEAWAYS.get(op) if solved else None
     stream_q = solver.LAST.get("defer_q") if (defer_ai and not solved) else None
-    ai = solver.explain_with_ai(question, answer) if (solved and ss.use_ai and not defer_ai) else None
+    if stream_q and context_question and context_question != question:
+        stream_q = context_question
+    ai = solver.explain_with_ai(ai_q, answer) if (solved and ss.use_ai and not defer_ai) else None
     return {"answer": answer, "takeaway": takeaway, "ai": ai, "solved": solved, "stream_q": stream_q}
 
 
@@ -763,7 +800,15 @@ def visual_bar(chat, i):
         o = next((o for o in opts if f"{o['kind']}{o['dim']}" == cur[1]), None)
         if o:
             try:
-                st.plotly_chart(visuals.figure(q, o["kind"], o["dim"]), use_container_width=True, key=f"plot_{mid}")
+                res = visuals.figure(q, o["kind"], o["dim"])
+                figs = list(res) if isinstance(res, (tuple, list)) else [res]
+                if len(figs) == 1:
+                    st.plotly_chart(figs[0], use_container_width=True, key=f"plot_{mid}")
+                else:
+                    pcols = st.columns(len(figs))
+                    for idx, (pcol, fig) in enumerate(zip(pcols, figs)):
+                        with pcol:
+                            st.plotly_chart(fig, use_container_width=True, key=f"plot_{mid}_{idx}")
                 st.caption("Drag to rotate, scroll to zoom." if o["dim"] == 3 else "Hover over the lines to read values.")
             except Exception:
                 st.info("I couldn't draw this one. Try a 2\u00d72 or 3\u00d73 matrix, or a system with 2 or 3 unknowns.")
@@ -793,10 +838,137 @@ def message_box_js(mode, text):
             "if(mode==='fill'){ta.focus();ta.setSelectionRange(text.length,text.length);}}go();})();</script>")
 
 
+def copy_button_html(text, uid, wrapper_class="outside-copy-assistant"):
+    """Outside copy pill button aligned right for user bubbles and left for assistant messages."""
+    payload = json.dumps(text).replace("</", "<\\/")
+    align = "flex-end" if "user" in wrapper_class else "flex-start"
+    return (
+        f'<div style="display:flex;justify-content:{align};align-items:center;width:100%;box-sizing:border-box;">'
+        f'<button id="cp_{uid}" type="button" title="Copy text" '
+        f'style="background:#ffffff;border:1px solid #dcd8ca;border-radius:7px;padding:3px 9px;'
+        f'cursor:pointer;color:#667089;display:inline-flex;align-items:center;gap:5px;font-size:12px;'
+        f'font-family:Inter,sans-serif;">'
+        f'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        f'<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>'
+        f'<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>'
+        f'<span id="lb_{uid}">Copy</span></button></div>'
+        f'<script>(function(){{var btn=document.getElementById("cp_{uid}");'
+        f'if(!btn)return;btn.onclick=function(){{'
+        f'if(navigator.clipboard&&navigator.clipboard.writeText){{navigator.clipboard.writeText({payload});}}'
+        f'else{{var ta=document.createElement("textarea");ta.value={payload};document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);}}'
+        f'var l=document.getElementById("lb_{uid}");if(l){{l.textContent="Copied";setTimeout(function(){{l.textContent="Copy";}},1500);}}'
+        f'}};}})();</script>'
+    )
+
+
+def scroll_bottom_js():
+    """Floating down-arrow button that scrolls the active chat container to the bottom."""
+    return """
+    <script>/*qubix_scroll_btn*/
+    (function(){
+      var doc, win;
+      try { doc = window.parent.document; win = window.parent; }
+      catch (e) { doc = document; win = window; }
+      if (!doc || !doc.body) return;
+
+      var btn = doc.getElementById('qubix-scroll-btn');
+      if (!btn) {
+        btn = doc.createElement('button');
+        btn.id = 'qubix-scroll-btn';
+        btn.type = 'button';
+        btn.title = 'Scroll to bottom';
+        btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>';
+        Object.assign(btn.style, {
+          position: 'fixed',
+          right: '24px',
+          bottom: '92px',
+          width: '38px',
+          height: '38px',
+          borderRadius: '50%',
+          border: '1px solid #cfd5e3',
+          background: '#ffffff',
+          color: '#27408b',
+          boxShadow: '0 2px 8px rgba(31,42,68,0.16)',
+          cursor: 'pointer',
+          display: 'none',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: '2147483647'
+        });
+        doc.body.appendChild(btn);
+      }
+
+      function getScrollables() {
+        var list = [];
+        var candidates = [
+          doc.scrollingElement,
+          doc.documentElement,
+          doc.body,
+          doc.querySelector('[data-testid="stAppViewContainer"]'),
+          doc.querySelector('[data-testid="stMain"]'),
+          doc.querySelector('[data-testid="stMainBlockContainer"]'),
+          doc.querySelector('section.main')
+        ];
+        for (var i = 0; i < candidates.length; i++) {
+          var el = candidates[i];
+          if (el && el.scrollHeight > el.clientHeight + 20 && list.indexOf(el) === -1) {
+            list.push(el);
+          }
+        }
+        var all = doc.querySelectorAll('div, section, main');
+        for (var j = 0; j < all.length; j++) {
+          var d = all[j];
+          if (d.scrollHeight > d.clientHeight + 40 && d.clientHeight > 100 && list.indexOf(d) === -1) {
+            var ov = win.getComputedStyle(d).overflowY;
+            if (ov === 'auto' || ov === 'scroll' || ov === 'overlay') {
+              list.push(d);
+            }
+          }
+        }
+        return list;
+      }
+
+      function hasSpaceBelow() {
+        var scs = getScrollables();
+        for (var i = 0; i < scs.length; i++) {
+          var el = scs[i];
+          var rem = el.scrollHeight - (el.scrollTop + el.clientHeight);
+          if (rem > 40) return true;
+        }
+        var y = win.scrollY || doc.documentElement.scrollTop || doc.body.scrollTop || 0;
+        var docH = Math.max(doc.documentElement.scrollHeight || 0, doc.body.scrollHeight || 0);
+        var winH = win.innerHeight || doc.documentElement.clientHeight || 0;
+        return (docH - (y + winH)) > 40;
+      }
+
+      function updateBtn() {
+        btn.style.display = hasSpaceBelow() ? 'flex' : 'none';
+      }
+
+      btn.onclick = function() {
+        var scs = getScrollables();
+        for (var i = 0; i < scs.length; i++) {
+          scs[i].scrollTop = scs[i].scrollHeight;
+        }
+        var docH = Math.max(doc.documentElement.scrollHeight || 0, doc.body.scrollHeight || 0);
+        doc.documentElement.scrollTop = docH;
+        doc.body.scrollTop = docH;
+        win.scrollTo(0, docH);
+        setTimeout(updateBtn, 50);
+      };
+
+      ['scroll', 'wheel', 'touchmove', 'resize'].forEach(function(ev) {
+        doc.addEventListener(ev, updateBtn, { capture: true, passive: true });
+        win.addEventListener(ev, updateBtn, { capture: true, passive: true });
+      });
+      setInterval(updateBtn, 250);
+      updateBtn();
+    })();
+    </script>
+    """
+
 # --- versions of an edited message (like ChatGPT's  < 1/2 >) --------------------------------
-# chat["branches"][str(i)] = {"vers": [ {"msgs": [...], "sub": {...}}, ... ], "cur": k}
-# vers[k] is the saved copy of version k (messages from position i onward). The version being shown
-# lives in chat["messages"]; its saved copy is refreshed whenever we switch away from it.
 def _sub_branches(chat, i):
     return {k: v for k, v in chat.get("branches", {}).items() if int(k) > i}
 
@@ -813,7 +985,7 @@ def branch_edit(chat, i, text):
         info = br[str(i)] = {"vers": [snap], "cur": 0}
     for k in [k for k in br if int(k) > i]:
         del br[k]
-    info["vers"].append(None)               # the new version; it is live in chat["messages"]
+    info["vers"].append(None)
     info["cur"] = len(info["vers"]) - 1
     chat["messages"] = msgs[:i]
 
@@ -859,8 +1031,7 @@ def render_message(m, chat=None, i=0):
     with st.chat_message(m["role"], **kw):
         st.markdown(m["content"])
         if m["role"] == "user" and chat is not None:
-            version_bar(chat, i)                       # "< 1/2 >" when this message has older versions
-        if m["role"] == "user" and chat is not None:   # small pencil beside every user message
+            version_bar(chat, i)
             st.button("", icon=":material/edit:", key=f"ebtn_{chat['id']}_{i}", help="Edit message",
                       on_click=start_edit, args=(chat["id"], i))
         if m.get("takeaway"):
@@ -871,17 +1042,23 @@ def render_message(m, chat=None, i=0):
         if m["role"] == "assistant" and chat is not None:
             visual_bar(chat, i)
 
+    if chat is not None:
+        if m["role"] == "user":
+            components.html(copy_button_html(m["content"], f"{chat['id']}_{i}_u", "outside-copy-user"), height=30)
+        elif m["role"] == "assistant":
+            components.html(copy_button_html(m["content"], f"{chat['id']}_{i}_a", "outside-copy-assistant"), height=30)
+
 
 def page_chat():
-    if ss.get("editing") and ss.editing[0] != ss.current:   # switched chat while editing
+    if ss.get("editing") and ss.editing[0] != ss.current:
         ss.editing = None
     resubmit = None
     pending = ss.pop("edit_submit", None)
-    if pending:                                       # the user edited an earlier message
+    if pending:
         i, text = pending
         c = get_chat()
         if c and 0 <= i < len(c["messages"]):
-            branch_edit(c, i, text)                   # keep the old version, start a new one
+            branch_edit(c, i, text)
             if i == 0:
                 c["title"] = (text[:38] + "\u2026") if len(text) > 38 else text
             ss.viz = None
@@ -899,46 +1076,50 @@ def page_chat():
             render_message(m, chat, i)
     else:
         render_home()
-    ss.pop("talk_now", None)  # the mouth moves once per new answer
+    components.html(scroll_bottom_js(), height=0)
+    ss.pop("talk_now", None)
 
     st.button("", icon=":material/auto_awesome:", key="ai_star", on_click=toggle_ai,
               type="primary" if ss.use_ai else "secondary",
               help=("AI explanation is ON - click to turn it off" if ss.use_ai
                     else "AI explanation is OFF - click to turn it on"))
-    if ss.get("editing"):                      # small pill above the message box
+    if ss.get("editing"):
         st.button("Editing message \u00b7 Cancel", icon=":material/close:", key="edit_cancel", on_click=cancel_edit,
                   help="Stop editing and keep the original message")
     js = ss.pop("edit_js", None)
     if js:
         components.html(message_box_js(*js), height=0)
     typed = st.chat_input("Message Qubix")
-    if typed and ss.get("editing"):            # sent from the message box -> replace that message
+    if typed and ss.get("editing"):
         _, idx = ss.editing
         ss.editing = None
         ss.edit_submit = (idx, typed.strip())
         st.rerun()
     prompt = resubmit or typed
     if prompt:
-        st.markdown("<style>.stApp{background-image:none!important}</style>", unsafe_allow_html=True)  # plain paper while chatting
+        st.markdown("<style>.stApp{background-image:none!important}</style>", unsafe_allow_html=True)
         chat = ensure_chat(prompt)
+        context_prompt = build_chat_context(chat, prompt)
         with st.chat_message("user"):
             st.markdown(prompt)
         with st.chat_message("assistant", avatar=bot_avatar(talking=True, loop=True)):
             box = st.empty()
             box.markdown('<div class="thinking">Thinking<span class="dots"><i></i><i></i><i></i></span></div>', unsafe_allow_html=True)
-            result = run_solver(prompt, defer_ai=True)
-            if result["stream_q"]:                      # theory question: the reply is typed live
-                text = stream_text(solver.stream_tutor(result["stream_q"]), box)
+            result = run_solver(prompt, defer_ai=True, context_question=context_prompt)
+            if result["stream_q"]:
+                text = stream_text(_call_with_context(solver.stream_tutor, result["stream_q"]), box)
                 result["answer"] = text or "I couldn't get an answer from the AI model. Is Ollama running?"
-            else:                                       # calculator answer shows instantly
+            else:
                 box.markdown(result["answer"])
                 if result["takeaway"]:
                     st.markdown(takeaway_html(result["takeaway"]), unsafe_allow_html=True)
-                if result["solved"] and ss.use_ai:      # AI explanation streams in after it
+                if result["solved"] and ss.use_ai:
                     with st.expander("AI explanation", expanded=True):
                         ebox = st.empty()
                         ebox.caption("Thinking\u2026")
-                        result["ai"] = stream_text(solver.stream_explain(prompt, result["answer"]), ebox) or None
+                        result["ai"] = stream_text(
+                            _call_with_context(solver.stream_explain, context_prompt, result["answer"]), ebox
+                        ) or None
         stamp = datetime.now().strftime("%H:%M")
         chat["messages"].append({"role": "user", "content": prompt, "time": stamp})
         chat["messages"].append({"role": "assistant", "content": result["answer"], "takeaway": result["takeaway"],
@@ -981,7 +1162,7 @@ def init_defaults(name):
 def render_inputs(name, needs):
     if "EQ" in needs:
         st.markdown("**Equations** (one per line)")
-        st.text_area("Equations", key=f"EQ_{name}", height=150, label_visibility="collapsed",
+        st.text_area("Equations", key=f"EQ_{name}", height=140, label_visibility="collapsed",
                      placeholder="x + y = 3\nx - y = 1")
     if "PTS" in needs:
         st.markdown("**Points** (x, y)")
@@ -990,13 +1171,13 @@ def render_inputs(name, needs):
         ca, cb = st.columns(2)
         with ca:
             st.markdown("**Matrix A**")
-            st.text_area("Matrix A", key=f"A_{name}", height=130, label_visibility="collapsed", placeholder="1 2\n3 4")
+            st.text_area("Matrix A", key=f"A_{name}", height=120, label_visibility="collapsed", placeholder="1 2\n3 4")
         with cb:
             st.markdown("**Matrix B**")
-            st.text_area("Matrix B", key=f"B_{name}", height=130, label_visibility="collapsed", placeholder="5 6\n7 8")
+            st.text_area("Matrix B", key=f"B_{name}", height=120, label_visibility="collapsed", placeholder="5 6\n7 8")
     elif "A" in needs:
         st.markdown("**Matrix A**" + (" (last column = constants)" if name == "Linear Systems" else ""))
-        st.text_area("Matrix A", key=f"A_{name}", height=130, label_visibility="collapsed", placeholder="1 2\n3 4")
+        st.text_area("Matrix A", key=f"A_{name}", height=120, label_visibility="collapsed", placeholder="1 2\n3 4")
     if "k" in needs:
         st.text_input("Scalar k", key=f"k_{name}")
     if "n" in needs:
