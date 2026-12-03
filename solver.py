@@ -1,3 +1,4 @@
+
 """
 Qubix solver engine (no user interface in this file).
 
@@ -799,8 +800,14 @@ _CALC_VERB_RE = re.compile(
 )
 
 
+_PURE_WHY_RE = re.compile(
+    r"^\s*(?:why|how\s+does|how\s+can|how\s+do|can\s+you\s+explain)\b",
+    re.I,
+)
+
+
 def _maybe_definition_first(question, text_lower):
-    """Return a theory card if the prompt starts with a definition question and does not ask to compute."""
+    """Return a theory card if the prompt is a definition question and does not ask to compute."""
     first_line = (question or "").strip().splitlines()[0] if (question or "").strip() else ""
     if _LEADING_DEF_RE.match(first_line) and not _CALC_VERB_RE.search(text_lower):
         card = theory_card(first_line) or theory_card(question)
@@ -969,7 +976,16 @@ def _solve_question_inner(question):
                 "commas, and square brackets, one bracket per row."
                 + _hint("inverse [[1, 2], [3, 4]]")), False
 
-    if not mats and history_block and re.search(
+    t = rest.lower()
+    is_pure_why = bool(_PURE_WHY_RE.match(q)) and not _CALC_VERB_RE.search(t)
+
+    if is_pure_why and is_supported_theory_question(q, history_block):
+        if DEFER_AI:
+            LAST["defer_q"] = question
+            return "", False
+        return ask_ollama(question), False
+
+    if not mats and history_block and not is_pure_why and re.search(
         r"\b(cofactor|minor|adjugate|adjoint|adj|inverse|invert|invertible|singular|non-?singular|transform|map|mapping|image)\b",
         q,
         re.I,
@@ -979,8 +995,6 @@ def _solve_question_inner(question):
             mats = [hist_mats[-1]]
         if not vecs and hist_vecs:
             vecs = [hist_vecs[-1]]
-
-    t = rest.lower()
 
     def_result = _maybe_definition_first(q, t)
     if def_result is not None:
@@ -1045,4 +1059,7 @@ def solve_question(question):
         LAST["op"] = None
     return out, solved
 
-from cofactor_steps import op_cofactor
+try:
+    from cofactor_steps import op_cofactor
+except ImportError:
+    pass
