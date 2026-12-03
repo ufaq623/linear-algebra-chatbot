@@ -8,26 +8,48 @@ Focused scope:
   * Matrix transformations T(x) = Ax and 1-2 vector plotting prompts
 """
 
+import os
 import re
 
 import sympy as sp
 from sympy.parsing.sympy_parser import (
+    convert_xor,
+    implicit_multiplication,
     parse_expr,
     standard_transformations,
-    implicit_multiplication,
-    convert_xor,
 )
 
 try:
-    import ollama
-except ImportError:  # the app still works without the AI part
-    ollama = None
+    import streamlit as st
+except ImportError:
+    st = None
 
-MODEL = "qwen2.5:3b"
-KEEP_ALIVE = "2h"
-NUM_CTX = 1536
+try:
+    from groq import Groq
+except ImportError:
+    Groq = None
+
+MODEL = "openai/gpt-oss-120b"
 DEFER_AI = False
 LAST = {"op": None, "defer_q": None, "card": None}
+
+
+def _get_groq_key():
+    if st is not None:
+        try:
+            if "GROQ_API_KEY" in st.secrets and st.secrets["GROQ_API_KEY"]:
+                return str(st.secrets["GROQ_API_KEY"]).strip()
+        except Exception:
+            pass
+    env_key = os.getenv("GROQ_API_KEY")
+    return env_key.strip() if env_key else None
+
+
+def _get_groq_client():
+    api_key = _get_groq_key()
+    if Groq is None or not api_key:
+        return None
+    return Groq(api_key=api_key)
 
 TAKEAWAYS = {
     "cofactor": "Minor Mᵢⱼ is the det after deleting row i and col j; cofactor Cᵢⱼ = (−1)^(i+j)Mᵢⱼ.",
@@ -145,7 +167,7 @@ def _detect_history_topic(history_block):
 
 
 def _fallback_follow_up_explanation(history_block, current_q):
-    """Deterministic explanation when Ollama is unavailable during a follow-up."""
+    """Deterministic explanation when Cloud AI is unavailable during a follow-up."""
     topic = _detect_history_topic(history_block)
     hist_mats, _ = _extract_history_inputs(history_block)
     mat_note = ""
@@ -155,7 +177,7 @@ def _fallback_follow_up_explanation(history_block, current_q):
 
     if topic in ("inverse", "adjugate"):
         return (
-            f"**Simple recap (no local AI needed):**{mat_note} first check $\\det(A) \\neq 0$ "
+            f"**Simple recap:**{mat_note} first check $\\det(A) \\neq 0$ "
             "(if $\\det(A) = 0$, the matrix is singular and has no inverse). "
             "Build cofactors $C_{ij} = (-1)^{i+j}M_{ij}$, transpose to get $\\operatorname{adj}(A) = C^T$, "
             "and divide by $\\det(A)$: $A^{-1} = \\frac{1}{\\det(A)}\\operatorname{adj}(A)$.\n\n"
@@ -163,25 +185,25 @@ def _fallback_follow_up_explanation(history_block, current_q):
         )
     if topic in ("cofactor", "minor", "expansion"):
         return (
-            f"**Simple recap (no local AI needed):**{mat_note} to find minor $M_{ij}$, delete row $i$ and "
+            f"**Simple recap:**{mat_note} to find minor $M_{ij}$, delete row $i$ and "
             "column $j$ and take the determinant of what remains. Multiply by the checkerboard sign "
             "$(-1)^{i+j}$ (`+`, `-`, `...`) to get cofactor $C_{ij}$, then expand along a row or column.\n\n"
             "**Common mistake:** mixing up row/column indices or dropping a negative sign in $(-1)^{i+j}$."
         )
     if topic == "transform":
         return (
-            f"**Simple recap (no local AI needed):**{mat_note} a linear transformation "
+            f"**Simple recap:**{mat_note} a linear transformation "
             "$T(\\mathbf{x}) = A\\mathbf{x}$ takes the dot product of each row of $A$ with vector "
             "$\\mathbf{x}$ (or combines the columns of $A$ weighted by the entries of $\\mathbf{x}$).\n\n"
             "**Common mistake:** multiplying when the column count of $A$ does not match the length of $\\mathbf{x}$."
         )
     return (
-        f"AI explanations are unavailable right now (Ollama is not running or not installed for `{current_q}`), "
+        f"AI explanations are unavailable right now for `{current_q}` (check `GROQ_API_KEY` in Streamlit Secrets), "
         "but exact symbolic calculations still work.\n\n" + SUPPORTED_REMINDER
     )
 
 
-def _format_ollama_user_prompt(question, history_block=""):
+def _format_ai_user_prompt(question, history_block=""):
     q = (question or "").strip()
     if not history_block:
         return q
@@ -194,19 +216,20 @@ def _format_ollama_user_prompt(question, history_block=""):
 
 
 # ---------------------------------------------------------------------------
-# AI helpers (Ollama)
+# AI helpers (Groq Cloud API)
 # ---------------------------------------------------------------------------
 TUTOR_SYSTEM = (
     "You are a concise linear algebra tutor for Qubix. Only answer theory "
     "questions about: (1) minors, cofactors, and cofactor expansion, "
     "(2) inverse existence (det(A) != 0, invertible / non-singular) and the "
     "adjugate formula A^(-1) = adj(A) / det(A), and (3) matrix/vector "
-    "transformations T(x) = Ax. When the user asks to explain a previous step "
-    "more simply, DO NOT recalculate or repeat all steps—explain the idea in "
-    "3 short plain-English bullet points using the exact numbers already shown "
-    "in the previous answer. Keep responses under 110 words, never write code, "
-    "close every $...$ pair on the same line, and never use \\begin{matrix}, "
-    "\\left[, \\right], \\textcolor, or \\cancel."
+    "transformations T(x) = Ax. If asked anything outside these topics, "
+    "politely decline and redirect to those topics. When the user asks to explain "
+    "a previous step more simply, DO NOT recalculate or repeat all steps—explain "
+    "the idea in 3 short plain-English bullet points using the exact numbers "
+    "already shown in the previous answer. Keep responses under 120 words, never "
+    "write code, close every $...$ pair on the same line, and never use "
+    "\\begin{matrix}, \\left[, \\right], \\textcolor, or \\cancel."
 )
 EXPLAIN_SYSTEM = (
     "You are a linear algebra tutor. In at most 55 words, explain the IDEA of the "
@@ -219,7 +242,7 @@ EXPLAIN_SYSTEM = (
 _THEORY_KEYWORDS = (
     "minor", "cofactor", "adjugate", "adjoint", "inverse", "invertible",
     "singular", "non-singular", "nonsingular", "transform", "transformation",
-    "mapping", "image", "vector",
+    "mapping", "image", "vector", "determinant", "det",
 )
 
 _FOLLOW_UP_EXPLAIN_RE = re.compile(
@@ -294,51 +317,50 @@ def _yield_sanitized_stream(raw_chunks):
             yield safe
 
 
-def _options(temperature, max_tokens):
-    return {"temperature": temperature, "num_predict": max_tokens, "num_ctx": NUM_CTX}
-
-
 def _messages(system, user):
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
-def _chat(system, user, temperature=0.2, max_tokens=200):
-    if ollama is None:
-        raise RuntimeError("The 'ollama' package is not installed.")
-    response = ollama.chat(
+def _chat(system, user, temperature=0.2, max_tokens=250):
+    client = _get_groq_client()
+    if client is None:
+        raise RuntimeError("GROQ_API_KEY is not configured or 'groq' package is missing.")
+    response = client.chat.completions.create(
         model=MODEL,
         messages=_messages(system, user),
-        options=_options(temperature, max_tokens),
-        keep_alive=KEEP_ALIVE,
+        temperature=temperature,
+        max_tokens=max_tokens,
     )
-    return fix_math(response["message"]["content"])
+    content = response.choices[0].message.content or ""
+    return fix_math(content)
 
 
-def _stream(system, user, temperature=0.2, max_tokens=200):
-    if ollama is None:
-        raise RuntimeError("The 'ollama' package is not installed.")
-    for part in ollama.chat(
+def _stream(system, user, temperature=0.2, max_tokens=250):
+    client = _get_groq_client()
+    if client is None:
+        raise RuntimeError("GROQ_API_KEY is not configured or 'groq' package is missing.")
+    stream = client.chat.completions.create(
         model=MODEL,
         messages=_messages(system, user),
-        options=_options(temperature, max_tokens),
-        keep_alive=KEEP_ALIVE,
+        temperature=temperature,
+        max_tokens=max_tokens,
         stream=True,
-    ):
-        piece = part["message"]["content"]
-        if piece:
-            yield piece
+    )
+    for chunk in stream:
+        delta = chunk.choices[0].delta.content
+        if delta:
+            yield delta
 
 
 def _ai_error(exc=None, history_block="", current_q=""):
     if history_block and _FOLLOW_UP_EXPLAIN_RE.search((current_q or "").lower()):
         return _fallback_follow_up_explanation(history_block, current_q)
-    msg = str(exc).lower() if exc else ""
-    if ollama is None:
-        why = "The `ollama` Python package is not installed. Run: `pip install ollama`"
-    elif "not found" in msg or getattr(exc, "status_code", None) == 404:
-        why = f"The AI model is not downloaded yet. Run: `ollama pull {MODEL}`"
+    if Groq is None:
+        why = "The `groq` Python package is not installed (`pip install groq`)."
+    elif not _get_groq_key():
+        why = "AI explanations require `GROQ_API_KEY` in Streamlit Secrets."
     else:
-        why = "Ollama is not running right now. Start Ollama (`ollama serve`) and try again."
+        why = f"Cloud AI is temporarily unavailable ({exc})."
     return why + "\n\n" + SUPPORTED_REMINDER
 
 
@@ -349,12 +371,8 @@ def _explain_prompt(question, solved_text):
 
 
 def warm_up():
-    if ollama is None:
-        return
-    try:
-        ollama.generate(model=MODEL, prompt="", keep_alive=KEEP_ALIVE)
-    except Exception:
-        pass
+    """No local daemon warm-up needed when using Groq Cloud API."""
+    return None
 
 
 def is_supported_theory_question(question, history_block=""):
@@ -383,11 +401,11 @@ def ask_ollama(question):
     if DEFER_AI:
         LAST["defer_q"] = question
         return ""
-    if ollama is None and history_block and _FOLLOW_UP_EXPLAIN_RE.search(current_q.lower()):
+    if _get_groq_client() is None and history_block and _FOLLOW_UP_EXPLAIN_RE.search(current_q.lower()):
         return _fallback_follow_up_explanation(history_block, current_q)
     max_toks = 450 if history_block else 350
     try:
-        return _chat(TUTOR_SYSTEM, _format_ollama_user_prompt(current_q, history_block), max_tokens=max_toks)
+        return _chat(TUTOR_SYSTEM, _format_ai_user_prompt(current_q, history_block), max_tokens=max_toks)
     except Exception as exc:
         return _ai_error(exc, history_block=history_block, current_q=current_q)
 
@@ -402,37 +420,37 @@ def stream_tutor(question):
     if not is_supported_theory_question(current_q, history_block):
         yield SUPPORTED_REMINDER
         return
-    if ollama is None and history_block and _FOLLOW_UP_EXPLAIN_RE.search(current_q.lower()):
+    if _get_groq_client() is None and history_block and _FOLLOW_UP_EXPLAIN_RE.search(current_q.lower()):
         yield _fallback_follow_up_explanation(history_block, current_q)
         return
     max_toks = 450 if history_block else 350
     try:
         yield from _yield_sanitized_stream(
-            _stream(TUTOR_SYSTEM, _format_ollama_user_prompt(current_q, history_block), max_tokens=max_toks)
+            _stream(TUTOR_SYSTEM, _format_ai_user_prompt(current_q, history_block), max_tokens=max_toks)
         )
     except Exception as exc:
         yield _ai_error(exc, history_block=history_block, current_q=current_q)
 
 
 def explain_with_ai(question, solved_text):
-    if ollama is None:
+    if _get_groq_client() is None:
         return None
     history_block, current_q = _split_follow_up_context(question)
-    prompt_q = _format_ollama_user_prompt(current_q, history_block)
+    prompt_q = _format_ai_user_prompt(current_q, history_block)
     try:
-        return _chat(EXPLAIN_SYSTEM, _explain_prompt(prompt_q, solved_text), max_tokens=110)
+        return _chat(EXPLAIN_SYSTEM, _explain_prompt(prompt_q, solved_text), max_tokens=130)
     except Exception:
         return None
 
 
 def stream_explain(question, solved_text):
-    if ollama is None:
+    if _get_groq_client() is None:
         return
     history_block, current_q = _split_follow_up_context(question)
-    prompt_q = _format_ollama_user_prompt(current_q, history_block)
+    prompt_q = _format_ai_user_prompt(current_q, history_block)
     try:
         yield from _yield_sanitized_stream(
-            _stream(EXPLAIN_SYSTEM, _explain_prompt(prompt_q, solved_text), max_tokens=110)
+            _stream(EXPLAIN_SYSTEM, _explain_prompt(prompt_q, solved_text), max_tokens=130)
         )
     except Exception:
         return
