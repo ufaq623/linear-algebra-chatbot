@@ -367,13 +367,6 @@ BUBBLE_CSS = """
  [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]):not(:has(textarea)),
  [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]):not(:has(textarea)){max-width:92%!important;}
 }
-/* user avatar: plain person silhouette instead of the smiley face */
-[data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]{display:flex!important;align-items:center;justify-content:center;}
-[data-testid="stChatMessageAvatarUser"] > *,[data-testid="chatAvatarIcon-user"] > *{display:none!important;}
-[data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]{font-size:0!important;color:transparent!important;}
-[data-testid="stChatMessageAvatarUser"]::after,[data-testid="chatAvatarIcon-user"]::after{content:"";width:1.05rem;height:1.05rem;background:#fff;
- -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>") center/contain no-repeat;
- mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>") center/contain no-repeat;}
 </style>
 """
 
