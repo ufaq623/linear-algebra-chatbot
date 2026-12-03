@@ -15,7 +15,7 @@ so there is no circular import.
 import sympy as sp
 
 GREY = "#b6bccb"   # deleted row / column
-BLUE = "#27408b"   # entries that are kept
+BLUE = "#1b365d"   # entries that are kept
 
 
 # ---------------------------------------------------------------------------
