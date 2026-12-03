@@ -803,52 +803,11 @@ def render_quiz_panel():
                 (st.success if ok else st.warning)(msg)
 
 
-def render_quiz_panel():
-    """Let the user choose Qubix topics first, then generate and grade a quiz question with SymPy."""
-    with st.expander("Quiz me (select Qubix topics first)", expanded=False):
-        chosen_labels = st.multiselect(
-            "Select topics to practice:",
-            options=list(QUBIX_QUIZ_TOPICS.values()),
-            default=[QUBIX_QUIZ_TOPICS["expansion"], QUBIX_QUIZ_TOPICS["inverse"]],
-            key="qubix_quiz_topics",
-        )
-        label_to_key = {v: k for k, v in QUBIX_QUIZ_TOPICS.items()}
-        chosen_keys = [label_to_key[lbl] for lbl in chosen_labels]
-
-        if st.button("New Quiz Question", key="qubix_new_q", type="primary", disabled=not chosen_keys):
-            ss["qubix_quiz"] = make_quiz_question(chosen_keys)
-            ss.pop("qubix_quiz_feedback", None)
-            st.rerun()
-
-        quiz_state = ss.get("qubix_quiz")
-        if quiz_state:
-            st.markdown(f"**Topic:** {quiz_state['label']} — {quiz_state['prompt']}")
-            st.markdown(solver.mx(quiz_state["matrix"], "A"))
-            if quiz_state["vector"] is not None:
-                st.markdown(solver.mx(quiz_state["vector"], "\\mathbf{x}"))
-
-            ans = st.text_input("Your answer:", key="qubix_quiz_ans", placeholder="e.g. -2 or [[1, 0], [0, 1]]")
-            if st.button("Check Answer", key="qubix_check_ans"):
-                ok, msg = check_quiz_answer(
-                    quiz_state,
-                    ans,
-                    solver.to_number,
-                    solver.parse_matrix,
-                    solver.normalize_input,
-                )
-                ss["qubix_quiz_feedback"] = (ok, msg)
-
-            if "qubix_quiz_feedback" in ss:
-                ok, msg = ss["qubix_quiz_feedback"]
-                (st.success if ok else st.warning)(msg)
-
-
 def render_home():
     st.markdown(f'<div class="welcome"><img class="welcome-bot" src="{bot_avatar()}" width="84" height="84" style="display:block;margin:0 auto;border-radius:50%"/>'
                 '<div class="welcome-title">How can I help with linear algebra?</div>'
                 '<div class="welcome-sub">Calculations use exact symbolic math. AI explanations can occasionally be imperfect.</div></div>',
                 unsafe_allow_html=True)
-    render_quiz_panel()
     render_quiz_panel()
 
 
@@ -907,12 +866,12 @@ def cancel_edit():
 def message_box_js(mode, text):
     """Tiny script that fills (or clears) the real message box at the bottom of the page."""
     payload = json.dumps(text).replace("</", "<\\/")
-    return ("<script>/*" + uuid.uuid4().hex + "*/(function(){var text=" + payload + ",mode=" + json.dumps(mode) + ",tries=0;"
-            "function go(){var ta=window.parent.document.querySelector('[data-testid="stChatInput"] textarea');"
-            "if(!ta){if(tries++<40)setTimeout(go,100);return;}"
-            "var set=Object.getOwnPropertyDescriptor(window.parent.HTMLTextAreaElement.prototype,'value').set;"
-            "set.call(ta,mode==='fill'?text:'');ta.dispatchEvent(new Event('input',{bubbles:true}));"
-            "if(mode==='fill'){ta.focus();ta.setSelectionRange(text.length,text.length);}}go();})();</script>")
+    return ('<script>/*' + uuid.uuid4().hex + '*/(function(){var text=' + payload + ',mode=' + json.dumps(mode) + ',tries=0;'
+            'function go(){var ta=window.parent.document.querySelector(\'[data-testid="stChatInput"] textarea\');'
+            'if(!ta){if(tries++<40)setTimeout(go,100);return;}'
+            'var set=Object.getOwnPropertyDescriptor(window.parent.HTMLTextAreaElement.prototype,\'value\').set;'
+            'set.call(ta,mode===\'fill\'?text:\'\');ta.dispatchEvent(new Event(\'input\',{bubbles:true}));'
+            'if(mode===\'fill\'){ta.focus();ta.setSelectionRange(text.length,text.length);}}go();})();</script>')
 
 
 def copy_button_html(text, uid, wrapper_class="outside-copy-assistant"):
