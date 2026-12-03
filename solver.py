@@ -789,6 +789,30 @@ GREETING_TEXT = (
 _DEFINE_RE = re.compile(
     r"\b(what|define|definition|explain|meaning|means?|describe|tell me about|example|examples|introduce)\b", re.I)
 
+_LEADING_DEF_RE = re.compile(
+    r"^\s*(?:what|define|explain|meaning\s+of|tell\s+me\s+(?:about|what))\b",
+    re.I,
+)
+_CALC_VERB_RE = re.compile(
+    r"\b(calculate|compute|find|solve|expand|along\s+(?:row|col)|inverse|adjugate)\b",
+    re.I,
+)
+
+
+def _maybe_definition_first(question, text_lower):
+    """Return a theory card if the prompt starts with a definition question and does not ask to compute."""
+    first_line = (question or "").strip().splitlines()[0] if (question or "").strip() else ""
+    if _LEADING_DEF_RE.match(first_line) and not _CALC_VERB_RE.search(text_lower):
+        card = theory_card(first_line) or theory_card(question)
+        if card:
+            LAST["defer_q"] = None
+            LAST["card"] = {"expansion": "cofactor", "minor": "cofactor"}.get(
+                _card_topic(first_line or question),
+                _card_topic(first_line or question),
+            )
+            return card, False
+    return None
+
 
 _TOPIC_PATTERNS = [
     ("expansion", r"expansion|laplace"),
@@ -957,6 +981,10 @@ def _solve_question_inner(question):
             vecs = [hist_vecs[-1]]
 
     t = rest.lower()
+
+    def_result = _maybe_definition_first(q, t)
+    if def_result is not None:
+        return def_result
 
     same_dim = len({v.rows for v in vecs}) == 1
     if (
