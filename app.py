@@ -614,10 +614,11 @@ def build_chat_context(chat, current_prompt, limit=6):
 
 def _call_with_context(fn, prompt, *extra_args):
     """Call a solver streaming/helper function passing chat context if supported."""
+    clean_prompt = prompt.split("Current follow-up message: ", 1)[-1] if "Current follow-up message: " in prompt else prompt
     try:
-        return fn(prompt, *extra_args)
+        return fn(clean_prompt, *extra_args)
     except TypeError:
-        return fn(prompt.split("Current follow-up message: ", 1)[-1], *extra_args)
+        return fn(prompt, *extra_args)
 
 
 # ---------------------------------------------------------------------------
@@ -1112,7 +1113,7 @@ def page_chat():
             box.markdown('<div class="thinking">Thinking<span class="dots"><i></i><i></i><i></i></span></div>', unsafe_allow_html=True)
             result = run_solver(prompt, defer_ai=True, context_question=context_prompt)
             if result["stream_q"]:
-                text = stream_text(_call_with_context(solver.stream_tutor, result["stream_q"]), box)
+                text = stream_text(solver.stream_tutor(result["stream_q"]), box)
                 result["answer"] = text or solver.SUPPORTED_REMINDER
             else:
                 box.markdown(result["answer"])
