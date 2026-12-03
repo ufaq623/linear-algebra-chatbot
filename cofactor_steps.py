@@ -2,9 +2,9 @@
 Qubix - nicer step-by-step answers for minors, cofactors, adjugate and inverse.
 
 What is new here:
-  1. Every minor shows the matrix with the deleted row and column crossed out and greyed.
-  2. A sign checkerboard (+ - + / - + - ...) is shown before the cofactors.
-  3. The inverse is verified by showing A * A^-1 = I with the real matrices.
+1. Every minor shows the matrix with the deleted row and column crossed out and greyed.
+2. A sign checkerboard (+ - + / - + - ...) is shown before the cofactors (expandable).
+3. The inverse is verified by showing A * A^-1 = I with the real matrices.
 
 solver.py loads this file with ONE line at its very end:
     from cofactor_steps import op_cofactor
@@ -105,6 +105,13 @@ def _sign_tex(n):
     return r"\begin{bmatrix}" + r" \\ ".join(rows) + r"\end{bmatrix}"
 
 
+def _details_block(summary, body):
+    return (
+        f"\n<details>\n<summary><strong>{summary}</strong></summary>\n\n"
+        f"{body.strip()}\n\n</details>\n\n"
+    )
+
+
 # ---------------------------------------------------------------------------
 # main function (replaces solver.op_cofactor)
 # ---------------------------------------------------------------------------
@@ -147,30 +154,42 @@ def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", exp
 
     # ---- Step 1: minors, with the deleted row and column crossed out ----------------------
     text += "### Step 1: Minors $M_{ij}$ (delete row $i$ and column $j$, then take determinant)\n\n"
-    text += (f"In each picture below, the **grey crossed-out** numbers are deleted. "
-             f"The **bold blue** numbers are what is left.\n\n")
+    minor_lines = [
+        f"In each picture below, the **grey crossed-out** numbers are deleted. "
+        f"The **bold blue** numbers are what is left.\n"
+    ]
     for i in range(n):
         for j in range(n):
             pic = _crossed_tex(A, i, j)
             if n == 2:
                 rem = sp.simplify(A[1 - i, 1 - j])
-                text += (f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} "
-                         f"$\\;{pic}\\;\\implies M_{{{i+1},{j+1}}} = {sp.latex(rem)}$\n")
+                minor_lines.append(
+                    f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} "
+                    f"$\\;{pic}\\;\\implies M_{{{i+1},{j+1}}} = {sp.latex(rem)}$"
+                )
             elif n == 3:
                 sub = A.minor_submatrix(i, j)
-                text += (f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} "
-                         f"$\\;{pic}\\;\\implies {_det2_tex(sub)}$\n")
+                minor_lines.append(
+                    f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} "
+                    f"$\\;{pic}\\;\\implies {_det2_tex(sub)}$"
+                )
             else:
                 sub = A.minor_submatrix(i, j)
-                text += (f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} "
-                         f"$\\;{pic}\\;\\implies \\det{sp.latex(sub)} = {sp.latex(minors[i, j])}$\n")
-    text += f"\nMinors matrix:\n\n{mx(minors, 'M')}\n"
+                minor_lines.append(
+                    f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} "
+                    f"$\\;{pic}\\;\\implies \\det{sp.latex(sub)} = {sp.latex(minors[i, j])}$"
+                )
+    text += _details_block("Click to expand/hide crossed-out minor steps", "\n".join(minor_lines))
+    text += f"Minors matrix:\n\n{mx(minors, 'M')}\n"
 
     # ---- Step 2: sign checkerboard, then cofactors ---------------------------------------
     text += "### Step 2: Cofactors $C_{ij} = (-1)^{i+j} M_{ij}$\n\n"
-    text += ("**Sign pattern** $(-1)^{i+j}$: a checkerboard that starts with $+$ in the top-left corner. "
-             "Each minor is multiplied by the sign in the same position.\n\n"
-             f"$$\n{_sign_tex(n)}\n$$\n\n")
+    sign_body = (
+        "**Sign pattern** $(-1)^{i+j}$: a checkerboard that starts with $+$ in the top-left corner. "
+        "Each minor is multiplied by the sign in the same position.\n\n"
+        f"$$\n{_sign_tex(n)}\n$$"
+    )
+    text += _details_block("Click to expand/hide sign checkerboard (+ / -)", sign_body)
     for i in range(n):
         row_bits = []
         for j in range(n):
