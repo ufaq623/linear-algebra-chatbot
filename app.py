@@ -1,7 +1,7 @@
 """
 Qubix - Linear Algebra Solver  (user interface)
 Run with:   streamlit run app.py
-Keep solver.py and visuals.py in the same folder.
+Keep solver.py in the same folder.
 """
 
 import base64
@@ -364,6 +364,19 @@ pre,code{font-size:.78rem!important;}
 """
 
 
+BUBBLE_CSS = """
+<style>
+/* your message bubble: only as wide as the text (not the full row) */
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]):not(:has(textarea)),
+[data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]):not(:has(textarea)){
+ width:fit-content!important;max-width:80%!important;margin-left:auto!important;}
+@media (max-width:640px){
+ [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]):not(:has(textarea)),
+ [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]):not(:has(textarea)){max-width:92%!important;}
+}
+</style>
+"""
+
 FIX_CSS = """
 <style>
 /* ---- sidebar: brand sits at the very top, collapse arrow floats at the corner ---- */
@@ -533,9 +546,8 @@ FIX_CSS = """
 </style>
 """
 
-
 def inject_css(lined=False):
-    css = CSS.replace("__VARS__", LIGHT) + NOTEBOOK_CSS.replace("__LINES__", LINES if lined else "") + POLISH_CSS + FIX_CSS
+    css = CSS.replace("__VARS__", LIGHT) + NOTEBOOK_CSS.replace("__LINES__", LINES if lined else "") + POLISH_CSS + FIX_CSS + BUBBLE_CSS
     st.markdown(css, unsafe_allow_html=True)
 
 
@@ -600,7 +612,7 @@ def run_solver(question, defer_ai=False):
                               "equation format, then try again (type `help` for the full list)."), False, None
     finally:
         solver.DEFER_AI = False
-    takeaway = solver.TAKEAWAYS.get(op) if solved else solver.TAKEAWAYS.get(solver.LAST.get("card"))
+    takeaway = solver.TAKEAWAYS.get(op) if solved else None
     stream_q = solver.LAST.get("defer_q") if (defer_ai and not solved) else None
     ai = solver.explain_with_ai(question, answer) if (solved and ss.use_ai and not defer_ai) else None
     return {"answer": answer, "takeaway": takeaway, "ai": ai, "solved": solved, "stream_q": stream_q}
@@ -618,8 +630,7 @@ def stream_text(chunks, box):
     text = ""
     for piece in chunks:
         text += piece
-        box.markdown(solver.fix_math_stream(text) + " \u258c")
-    text = solver.fix_math(text)
+        box.markdown(text + " \u258c")
     if text:
         box.markdown(text)
     else:
@@ -728,25 +739,12 @@ def render_home():
 
 
 def visual_bar(chat, i):
-    """After an answer, the bot offers a 2D / 3D drawing (or auto-plots 1-2 vectors)."""
+    """After an answer, the bot offers a 2D / 3D drawing when one exists for that question."""
     q = chat["messages"][i - 1]["content"] if i else ""
-    q = solver.normalize_input(q)
-    if not str(chat["messages"][i]["content"]).lstrip().startswith("###"):
-        return  # error / chat answers get no 2D-3D offer
     opts = visuals.options(q)
     if not opts:
         return
     mid = f"{chat['id']}_{i}"
-    auto_key = f"auto_plotted_{mid}"
-    auto_single = any(o["kind"] == "single_vec" for o in opts) and bool(
-        re.search(r"\b(plot|draw|graph)\b", q.lower())
-    )
-    if auto_single and not ss.get(auto_key):
-        single_opt = next((o for o in opts if o["kind"] == "single_vec"), None)
-        if single_opt:
-            ss[auto_key] = True
-            ss.viz = (mid, f"{single_opt['kind']}{single_opt['dim']}")
-
     cur = ss.get("viz")
     is_open = bool(cur and cur[0] == mid)
     if not is_open:
@@ -757,8 +755,7 @@ def visual_bar(chat, i):
     for col, o in zip(cols, opts):
         tag = f"{o['kind']}{o['dim']}"
         active = cur == (mid, tag)
-        label = "Hide plot" if (active and o["kind"] == "single_vec") else (("Hide " if active else "") + o["label"])
-        if col.button(label, key=f"viz_{mid}_{tag}", use_container_width=True,
+        if col.button(("Hide " if active else "") + o["label"], key=f"viz_{mid}_{tag}", use_container_width=True,
                       type="primary" if active else "secondary"):
             ss.viz = None if active else (mid, tag)
             st.rerun()
@@ -766,20 +763,8 @@ def visual_bar(chat, i):
         o = next((o for o in opts if f"{o['kind']}{o['dim']}" == cur[1]), None)
         if o:
             try:
-                fig_res = visuals.figure(q, o["kind"], o["dim"])
-                if o["kind"] == "map_pair":
-                    c1, c2 = st.columns(2)
-                    with c1:
-                        st.plotly_chart(fig_res[0], use_container_width=True, key=f"plot_{mid}_in",
-                                        config={"displaylogo": False, "responsive": True})
-                    with c2:
-                        st.plotly_chart(fig_res[1], use_container_width=True, key=f"plot_{mid}_out",
-                                        config={"displaylogo": False, "responsive": True})
-                    st.caption("Drag 3D plots to rotate, scroll to zoom; hover over 2D plots to read values.")
-                else:
-                    st.plotly_chart(fig_res, use_container_width=True, key=f"plot_{mid}",
-                                    config={"displaylogo": False, "responsive": True})
-                    st.caption("Drag to rotate, scroll to zoom." if o["dim"] == 3 else "Hover over the lines to read values.")
+                st.plotly_chart(visuals.figure(q, o["kind"], o["dim"]), use_container_width=True, key=f"plot_{mid}")
+                st.caption("Drag to rotate, scroll to zoom." if o["dim"] == 3 else "Hover over the lines to read values.")
             except Exception:
                 st.info("I couldn't draw this one. Try a 2\u00d72 or 3\u00d73 matrix, or a system with 2 or 3 unknowns.")
 
@@ -808,6 +793,10 @@ def message_box_js(mode, text):
             "if(mode==='fill'){ta.focus();ta.setSelectionRange(text.length,text.length);}}go();})();</script>")
 
 
+# --- versions of an edited message (like ChatGPT's  < 1/2 >) --------------------------------
+# chat["branches"][str(i)] = {"vers": [ {"msgs": [...], "sub": {...}}, ... ], "cur": k}
+# vers[k] is the saved copy of version k (messages from position i onward). The version being shown
+# lives in chat["messages"]; its saved copy is refreshed whenever we switch away from it.
 def _sub_branches(chat, i):
     return {k: v for k, v in chat.get("branches", {}).items() if int(k) > i}
 
@@ -824,7 +813,7 @@ def branch_edit(chat, i, text):
         info = br[str(i)] = {"vers": [snap], "cur": 0}
     for k in [k for k in br if int(k) > i]:
         del br[k]
-    info["vers"].append(None)
+    info["vers"].append(None)               # the new version; it is live in chat["messages"]
     info["cur"] = len(info["vers"]) - 1
     chat["messages"] = msgs[:i]
 
@@ -868,31 +857,31 @@ def render_message(m, chat=None, i=0):
     if m["role"] == "assistant":
         kw["avatar"] = bot_avatar(talking=(ss.get("talk_now") == i), loop=False)
     with st.chat_message(m["role"], **kw):
-        st.markdown(solver.fix_math(m["content"]) if m["role"] == "assistant" else m["content"])
+        st.markdown(m["content"])
         if m["role"] == "user" and chat is not None:
-            version_bar(chat, i)
-        if m["role"] == "user" and chat is not None:
+            version_bar(chat, i)                       # "< 1/2 >" when this message has older versions
+        if m["role"] == "user" and chat is not None:   # small pencil beside every user message
             st.button("", icon=":material/edit:", key=f"ebtn_{chat['id']}_{i}", help="Edit message",
                       on_click=start_edit, args=(chat["id"], i))
         if m.get("takeaway"):
             st.markdown(takeaway_html(m["takeaway"]), unsafe_allow_html=True)
         if m.get("ai"):
             with st.expander("AI explanation", expanded=True):
-                st.markdown(solver.fix_math(m["ai"]))
+                st.markdown(m["ai"])
         if m["role"] == "assistant" and chat is not None:
             visual_bar(chat, i)
 
 
 def page_chat():
-    if ss.get("editing") and ss.editing[0] != ss.current:
+    if ss.get("editing") and ss.editing[0] != ss.current:   # switched chat while editing
         ss.editing = None
     resubmit = None
     pending = ss.pop("edit_submit", None)
-    if pending:
+    if pending:                                       # the user edited an earlier message
         i, text = pending
         c = get_chat()
         if c and 0 <= i < len(c["messages"]):
-            branch_edit(c, i, text)
+            branch_edit(c, i, text)                   # keep the old version, start a new one
             if i == 0:
                 c["title"] = (text[:38] + "\u2026") if len(text) > 38 else text
             ss.viz = None
@@ -910,27 +899,27 @@ def page_chat():
             render_message(m, chat, i)
     else:
         render_home()
-    ss.pop("talk_now", None)
+    ss.pop("talk_now", None)  # the mouth moves once per new answer
 
     st.button("", icon=":material/auto_awesome:", key="ai_star", on_click=toggle_ai,
               type="primary" if ss.use_ai else "secondary",
               help=("AI explanation is ON - click to turn it off" if ss.use_ai
                     else "AI explanation is OFF - click to turn it on"))
-    if ss.get("editing"):
+    if ss.get("editing"):                      # small pill above the message box
         st.button("Editing message \u00b7 Cancel", icon=":material/close:", key="edit_cancel", on_click=cancel_edit,
                   help="Stop editing and keep the original message")
     js = ss.pop("edit_js", None)
     if js:
         components.html(message_box_js(*js), height=0)
     typed = st.chat_input("Message Qubix")
-    if typed and ss.get("editing"):
+    if typed and ss.get("editing"):            # sent from the message box -> replace that message
         _, idx = ss.editing
         ss.editing = None
         ss.edit_submit = (idx, typed.strip())
         st.rerun()
     prompt = resubmit or typed
     if prompt:
-        st.markdown("<style>.stApp{background-image:none!important}</style>", unsafe_allow_html=True)
+        st.markdown("<style>.stApp{background-image:none!important}</style>", unsafe_allow_html=True)  # plain paper while chatting
         chat = ensure_chat(prompt)
         with st.chat_message("user"):
             st.markdown(prompt)
@@ -938,14 +927,14 @@ def page_chat():
             box = st.empty()
             box.markdown('<div class="thinking">Thinking<span class="dots"><i></i><i></i><i></i></span></div>', unsafe_allow_html=True)
             result = run_solver(prompt, defer_ai=True)
-            if result["stream_q"]:
+            if result["stream_q"]:                      # theory question: the reply is typed live
                 text = stream_text(solver.stream_tutor(result["stream_q"]), box)
                 result["answer"] = text or "I couldn't get an answer from the AI model. Is Ollama running?"
-            else:
+            else:                                       # calculator answer shows instantly
                 box.markdown(result["answer"])
                 if result["takeaway"]:
                     st.markdown(takeaway_html(result["takeaway"]), unsafe_allow_html=True)
-                if result["solved"] and ss.use_ai:
+                if result["solved"] and ss.use_ai:      # AI explanation streams in after it
                     with st.expander("AI explanation", expanded=True):
                         ebox = st.empty()
                         ebox.caption("Thinking\u2026")
@@ -1076,7 +1065,7 @@ def result_panel(name):
             st.markdown(res["answer"])
         if res.get("ai"):
             with st.expander("AI explanation"):
-                st.markdown(solver.fix_math(res["ai"]))
+                st.markdown(res["ai"])
 
 
 def tutor_panel(name):
@@ -1088,14 +1077,14 @@ def tutor_panel(name):
             with st.spinner("Thinking…"):
                 ss[f"ta_{name}"] = solver.ask_ollama(q)
         if ss.get(f"ta_{name}"):
-            st.markdown(solver.fix_math(ss[f"ta_{name}"]))
+            st.markdown(ss[f"ta_{name}"])
 
 
 def render_transformation_visualizer():
     """Interactive Matrix Transformation & Determinant Calculator Widget"""
     st.markdown("### Interactive Matrix Transformation & Determinant")
     st.markdown("Adjust the matrix components $a, b, c, d$ to explore how the linear transformation scales space and changes the determinant.")
-
+    
     col1, col2 = st.columns(2)
     with col1:
         a = st.slider("Matrix Element a₁₁ (a)", -5.0, 5.0, 2.0, 0.1, key="trans_a")
@@ -1105,7 +1094,7 @@ def render_transformation_visualizer():
         d = st.slider("Matrix Element a₂₂ (d)", -5.0, 5.0, 2.0, 0.1, key="trans_d")
 
     det = (a * d) - (b * c)
-
+    
     st.markdown("---")
     m_col1, m_col2, m_col3 = st.columns(3)
     m_col1.metric("Determinant (ad - bc)", f"{det:.2f}")
@@ -1114,7 +1103,7 @@ def render_transformation_visualizer():
 
     i_prime = (a * 1 + b * 0, c * 1 + d * 0)
     j_prime = (a * 0 + b * 1, c * 0 + d * 1)
-
+    
     st.caption(f"Transformed unit vector î → ({i_prime[0]:.1f}, {i_prime[1]:.1f}) | ĵ → ({j_prime[0]:.1f}, {j_prime[1]:.1f})")
 
 
@@ -1122,7 +1111,8 @@ def page_tool(name):
     init_defaults(name)
     st.markdown(f'<div class="page-title">{name}</div><div class="page-sub">{DESCS[name]}</div>',
                 unsafe_allow_html=True)
-
+    
+    # Render interactive visualization specifically under Matrix Properties
     if name == "Matrix Properties":
         with st.container(border=True):
             render_transformation_visualizer()
@@ -1158,7 +1148,7 @@ if "chats" not in ss:
 ss.setdefault("current", None)
 ss.page = CHAT
 ss.setdefault("dark", False)
-ss.setdefault("use_ai", False)
+ss.setdefault("use_ai", True)
 if ss.page not in [CHAT] + [n for n, _ in TOOL_PAGES]:
     ss.page = CHAT
 
