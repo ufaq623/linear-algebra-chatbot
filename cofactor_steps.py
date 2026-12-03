@@ -179,17 +179,17 @@ def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", exp
                     f"- $M_{{{i+1},{j+1}}}$: delete row {i+1}, col {j+1} "
                     f"$\\;{pic}\\;\\implies \\det{sp.latex(sub)} = {sp.latex(minors[i, j])}$"
                 )
-    text += _details_block("Click to expand/hide crossed-out minor steps", "\n".join(minor_lines))
+    text += _details_block("Show crossed-out minor steps", "\n".join(minor_lines))
     text += f"Minors matrix:\n\n{mx(minors, 'M')}\n"
 
-    # ---- Step 2: sign checkerboard, then cofactors ---------------------------------------
+    # ---- Step 2: sign checkerboard (expandable option), then cofactors ----------------
     text += "### Step 2: Cofactors $C_{ij} = (-1)^{i+j} M_{ij}$\n\n"
     sign_body = (
         "**Sign pattern** $(-1)^{i+j}$: a checkerboard that starts with $+$ in the top-left corner. "
         "Each minor is multiplied by the sign in the same position.\n\n"
         f"$$\n{_sign_tex(n)}\n$$"
     )
-    text += _details_block("Click to expand/hide sign checkerboard (+ / -)", sign_body)
+    text += _details_block("Show sign pattern (-1)^(i+j)", sign_body)
     for i in range(n):
         row_bits = []
         for j in range(n):
@@ -244,7 +244,6 @@ def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", exp
                 f"$$\nA^{{-1}} = \\frac{{1}}{{\\det(A)}}\\operatorname{{adj}}(A) = \\frac{{1}}{{{sp.latex(d)}}}{sp.latex(adj)}\n$$\n\n"
                 f"{mx(inv, 'A^{-1}')}\n\n"
             )
-            # ---- NEW: verify the inverse with the real matrices ----
             text += "**Verification:** multiply $A$ by $A^{-1}$. You should get the identity matrix $I$.\n\n"
             text += ("$$\nA \\cdot A^{-1} = " + sp.latex(A) + sp.latex(inv) + " = " + sp.latex(prod)
                      + (f" = I_{{{n}}}" if verified else "") + "\n$$\n\n")
