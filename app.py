@@ -656,8 +656,6 @@ def run_solver(question, defer_ai=False, context_question=None):
         solver.DEFER_AI = False
     takeaway = solver.TAKEAWAYS.get(op) if solved else None
     stream_q = solver.LAST.get("defer_q") if (defer_ai and not solved) else None
-    if stream_q and context_question and context_question != question:
-        stream_q = context_question
     ai = solver.explain_with_ai(ai_q, answer) if (solved and ss.use_ai and not defer_ai) else None
     return {"answer": answer, "takeaway": takeaway, "ai": ai, "solved": solved, "stream_q": stream_q}
 
