@@ -1,7 +1,7 @@
 """
 Qubix - nicer step-by-step answers for minors, cofactors, adjugate and inverse.
 
-solver.py loads this file with ONE line at its very end:
+solver.py loads this file at the end with:
     from cofactor_steps import op_cofactor
 """
 
@@ -85,19 +85,19 @@ def _crossed_tex(A, di, dj):
     return r"\begin{bmatrix}" + r" \\ ".join(rows) + r"\end{bmatrix}"
 
 
-def _sign_tex(n):
-    """Render the (-1)^(i+j) sign checkerboard as a clean Markdown table."""
-    header = "| i \\ j | " + " | ".join(f"col {j + 1}" for j in range(n)) + " |"
+def _sign_grid_md(n):
+    header = "| Row \\ Col | " + " | ".join(f"Col {j + 1}" for j in range(n)) + " |"
     sep = "|---" * (n + 1) + "|"
-    rows = []
+    body = []
     for i in range(n):
-        cells = []
+        row_cells = []
         for j in range(n):
-            sgn = (-1) ** (i + j)
-            label = "**+**" if sgn > 0 else "**−**"
-            cells.append(f"{label} `(-1)^{i+1+{j+1}}`")
-        rows.append(f"| **row {i + 1}** | " + " | ".join(cells) + " |")
-    return "\n".join([header, sep] + rows)
+            sgn_val = (-1) ** (i + j)
+            sym = "**+**" if sgn_val > 0 else "**−**"
+            row_cells.append(f"{sym} `(-1)^{i+1}+{j+1}`")
+        body.append(f"| **Row {i + 1}** | " + " | ".join(row_cells) + " |")
+    return "\n".join([header, sep] + body)
+
 
 def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", expand_index=0):
     err = need_2x2_or_3x3(A, "Cofactor and adjugate calculations")
@@ -106,15 +106,19 @@ def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", exp
     n = A.rows
     if n == 1:
         a = sp.simplify(A[0, 0])
-        text = (f"### Given Matrix\n\n{mx(A, 'A')}\n\n"
-                "### 1×1 matrix\n\nDeleting the only row and column leaves nothing, "
-                "so by convention the minor is $M_{1,1} = 1$ and the cofactor is $C_{1,1} = (+1)(1) = 1$.\n\n"
-                f"$$\\det(A) = a_{{1,1}}C_{{1,1}} = ({sp.latex(a)})(1) = {sp.latex(a)}$$\n\n"
-                "$$\\operatorname{adj}(A) = [1]$$\n\n")
+        text = (
+            f"### Given Matrix\n\n{mx(A, 'A')}\n\n"
+            "### 1×1 matrix\n\nDeleting the only row and column leaves nothing, "
+            "so by convention the minor is $M_{1,1} = 1$ and the cofactor is $C_{1,1} = (+1)(1) = 1$.\n\n"
+            f"$$\\det(A) = a_{{1,1}}C_{{1,1}} = ({sp.latex(a)})(1) = {sp.latex(a)}$$\n\n"
+            "$$\\operatorname{adj}(A) = [1]$$\n\n"
+        )
         if include_inverse:
-            text += ("### Final answer\n\nBecause $\\det(A) = 0$, $A$ is **singular** and $A^{-1}$ **does not exist**."
-                     if a == 0 else
-                     f"### Final answer\n\n$$A^{{-1}} = \\left[\\frac{{1}}{{{sp.latex(a)}}}\\right] = [{sp.latex(sp.simplify(1 / a))}]$$")
+            text += (
+                "### Final answer\n\nBecause $\\det(A) = 0$, $A$ is **singular** and $A^{-1}$ **does not exist**."
+                if a == 0
+                else f"### Final answer\n\n$$A^{{-1}} = \\left[\\frac{{1}}{{{sp.latex(a)}}}\\right] = [{sp.latex(sp.simplify(1 / a))}]$$"
+            )
         elif adjugate:
             text += "### Final answer\n\n$$\\operatorname{adj}(A) = [1]$$"
         else:
@@ -138,8 +142,8 @@ def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", exp
 
     text += "### Step 1: Minors $M_{ij}$ (delete row $i$ and column $j$, then take determinant)\n\n"
     text += (
-        f"In each picture below, the **grey crossed-out** numbers are deleted. "
-        f"The **bold blue** numbers are what is left.\n\n"
+        "In each picture below, the **grey crossed-out** numbers are deleted. "
+        "The **bold blue** numbers are what is left.\n\n"
     )
     for i in range(n):
         for j in range(n):
@@ -166,9 +170,9 @@ def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", exp
 
     text += "### Step 2: Cofactors $C_{ij} = (-1)^{i+j} M_{ij}$\n\n"
     text += (
-        "**Sign pattern** $(-1)^{i+j}$: a checkerboard that starts with $+$ in the top-left corner. "
-        "Each minor is multiplied by the sign in the same position.\n\n"
-        f"$$\n{_sign_tex(n)}\n$$\n\n"
+        "**Sign pattern** $(-1)^{i+j}$: a checkerboard starting with **+** in the top-left corner.\n\n"
+        + _sign_grid_md(n)
+        + "\n\n"
     )
     for i in range(n):
         row_bits = []
@@ -197,9 +201,7 @@ def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", exp
     signed_sum = _signed_sum_tex(term_vals)
     text += f"### Step 3: Cofactor expansion along {exp_label}\n\n"
     text += "\n".join(term_bullets) + "\n\n"
-    text += (
-        f"$$\\det(A) = {sum_line} = {signed_sum} = {sp.latex(expansion_sum)}$$\n\n"
-    )
+    text += f"$$\\det(A) = {sum_line} = {signed_sum} = {sp.latex(expansion_sum)}$$\n\n"
 
     step_num = 4
     adj_label = "\\operatorname{adj}(A)"
@@ -224,11 +226,15 @@ def op_cofactor(A, adjugate=False, include_inverse=False, expand_axis="row", exp
                 f"{mx(inv, 'A^{-1}')}\n\n"
             )
             text += "**Verification:** multiply $A$ by $A^{-1}$. You should get the identity matrix $I$.\n\n"
-            text += ("$$\nA \\cdot A^{-1} = " + sp.latex(A) + sp.latex(inv) + " = " + sp.latex(prod)
-                     + (f" = I_{{{n}}}" if verified else "") + "\n$$\n\n")
-            text += ("Check passed: $A \\cdot A^{-1} = I$, so the inverse is correct."
-                     if verified else
-                     "Check failed: $A \\cdot A^{-1} \\neq I$. Please recheck the input.")
+            text += (
+                "$$\nA \\cdot A^{-1} = " + sp.latex(A) + sp.latex(inv) + " = " + sp.latex(prod)
+                + (f" = I_{{{n}}}" if verified else "") + "\n$$\n\n"
+            )
+            text += (
+                "Check passed: $A \\cdot A^{-1} = I$, so the inverse is correct."
+                if verified
+                else "Check failed: $A \\cdot A^{-1} \\neq I$. Please recheck the input."
+            )
     elif adjugate:
         text += f"### Final answer\n\n{mx(adj, adj_label)}"
     else:
