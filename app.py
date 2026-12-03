@@ -1,3 +1,4 @@
+
 """
 Qubix - Linear Algebra Solver  (user interface)
 Run with:   streamlit run app.py
@@ -629,9 +630,22 @@ def run_solver(question, defer_ai=False, context_question=None):
     try:
         answer, solved = solver.solve_question(question)
         if not solved and context_question and context_question != question:
-            answer_ctx, solved_ctx = solver.solve_question(context_question)
-            if solved_ctx:
-                answer, solved = answer_ctx, solved_ctx
+            # Only use context_question if the standalone question returned SUPPORTED_REMINDER or
+            # was a follow-up/ambiguous query without a direct theory/card/greeting/help answer.
+            is_direct_card_or_info = (
+                bool(answer)
+                and answer != solver.SUPPORTED_REMINDER
+                and answer != solver.GREETING_TEXT
+                and answer != solver.HELP_TEXT
+                and not answer.startswith("**Problem with your matrix:**")
+                and not answer.startswith("I could not read the numbers")
+                and not answer.startswith("You wrote **")
+                and not answer.startswith("A transformation ")
+            )
+            if not is_direct_card_or_info:
+                answer_ctx, solved_ctx = solver.solve_question(context_question)
+                if solved_ctx:
+                    answer, solved = answer_ctx, solved_ctx
         op = solver.LAST.get("op")
     except ValueError as err:
         answer, solved, op = f"**Note:** {err}", False, None
