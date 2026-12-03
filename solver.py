@@ -1,4 +1,3 @@
-
 """
 Qubix solver engine (no user interface in this file).
 
@@ -383,6 +382,8 @@ def warm_up():
 
 def is_supported_theory_question(question, history_block=""):
     ql = (question or "").lower()
+    if re.match(r"^\s*(?:why|how)\b", ql):
+        return True
     if any(k in ql for k in _THEORY_KEYWORDS):
         return True
     if "exist" in ql and ("inverse" in ql or "det" in ql):
@@ -982,13 +983,10 @@ def _solve_question_inner(question):
     t = rest.lower()
     is_pure_why = bool(_PURE_WHY_RE.match(q)) and not _CALC_VERB_RE.search(t)
 
-    if is_pure_why and is_supported_theory_question(q, history_block):
+    if (is_pure_why or re.match(r"^\s*(?:why|how)\b", q, re.I)) and not mats:
         if DEFER_AI:
             LAST["defer_q"] = question
             return "", False
-        return ask_ollama(question), False
-
-    if is_pure_why and ("inverse" in t or "invertible" in t or "singular" in t or "determinant" in t or "det" in t):
         return ask_ollama(question), False
 
     if not mats and history_block and not is_pure_why and re.search(
